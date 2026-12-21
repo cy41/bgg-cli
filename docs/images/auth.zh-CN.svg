@@ -1,55 +1,76 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="912" height="212" viewBox="0 0 912 212" role="img" aria-labelledby="title desc" xml:lang="zh-CN">
-  <title id="title">首次连接 BGG</title>
-  <desc id="desc">在 Chrome 开发者模式加载扩展，同一浏览器个人资料中登录 BGG，然后用 bgg status --json 检查连接。</desc>
-  <style>
-    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; fill: #162e38 }
-    .mono { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 13px }
-    .label { font-size: 15px; font-weight: 600 }
-    .step { font-size: 17px; font-weight: 650; text-anchor: middle }
-    .small { font-size: 13px; fill: #496370 }
-    .action { fill: #126354; font-weight: 600; font-size: 14px }
-    .link { fill: none; stroke: #588680; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2 }
-  </style>
-  <rect width="912" height="212" rx="16" fill="#eff5f4"/>
-  <path d="M286 94h32m-6-6 6 6-6 6m282-6h32m-6-6 6 6-6 6" class="link"/>
-  <g transform="translate(22 23)">
-    <rect width="248" height="128" rx="10" fill="#fff" stroke="#c4d8d5"/>
-    <path d="M0 33h248" stroke="#d0dfde"/>
-    <g fill="#8da8a6"><circle cx="15" cy="17" r="3"/><circle cx="26" cy="17" r="3"/><circle cx="37" cy="17" r="3"/></g>
-    <text x="54" y="21" class="mono" style="fill:#4b616b">chrome://extensions</text>
-    <text x="17" y="64" class="label">开发者模式</text>
-    <rect x="192" y="47" width="38" height="21" rx="11" fill="#118374"/>
-    <circle cx="219" cy="57.5" r="8" fill="white"/>
-    <rect x="16" y="80" width="216" height="34" rx="7" fill="#def3ec"/>
-    <path d="M36 105V89m-6 6 6-6 6 6" class="link" style="stroke:#126354"/>
-    <text x="134" y="102" class="action" text-anchor="middle">加载已解压的扩展程序</text>
-    <text x="124" y="167" class="step">1  加载扩展目录</text>
-  </g>
-  <g transform="translate(332 23)">
-    <rect width="248" height="128" rx="10" fill="#fff" stroke="#c4d8d5"/>
-    <path d="M0 33h248" stroke="#d0dfde"/>
-    <path d="M18 14v-2a4 4 0 0 1 8 0v2" fill="none" stroke="#567d79" stroke-width="2"/>
-    <rect x="16" y="14" width="12" height="9" rx="2" fill="#567d79"/>
-    <text x="39" y="21" class="mono" style="fill:#4b616b">boardgamegeek.com</text>
-    <circle cx="45" cy="81" r="27" fill="#fbe7c7"/>
-    <circle cx="45" cy="74" r="8" fill="#a05522"/>
-    <path d="M30 95q2-11 15-11t15 11" fill="#a05522"/>
-    <circle cx="65" cy="98" r="11" fill="#118374" stroke="#fff" stroke-width="2"/>
-    <path d="m60 98 3 3 6-7" class="link" style="stroke:#fff"/>
-    <text x="87" y="74" class="label">已登录 BGG</text>
-    <text x="87" y="97" class="small">同一 Chrome 个人资料</text>
-    <text x="124" y="167" class="step">2  登录 BGG 网站</text>
-  </g>
-  <g transform="translate(642 23)">
-    <rect width="248" height="128" rx="10" fill="#152e37"/>
-    <g class="mono">
-      <text x="16" y="32" class="mono" style="fill:#f8fafb;font-size:15px"><tspan fill="#7de1c8">$ </tspan>bgg status --json</text>
-      <path d="M16 49h216" stroke="#33515b"/>
-      <text x="16" y="77" class="mono" style="fill:#bccecf">mode</text>
-      <text x="111" y="77" class="mono" style="fill:#a1f0d4">background</text>
-      <text x="16" y="102" class="mono" style="fill:#bccecf">session</text>
-      <text x="111" y="102" class="mono" style="fill:#a1f0d4">signed_in</text>
-    </g>
-    <text x="124" y="167" class="step">3  核对连接状态</text>
-  </g>
-</svg>
+<title id="title">加载扩展 → 登录 BGG → 检查连接</title>
+<desc id="desc">在同一 Chrome 个人资料中加载扩展，登录 BGG，检查后台连接。</desc>
+<style>
+text {font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; fill: #fff1d8; font-size: 15px; font-weight: 550}
+.h {font-weight: 650; font-size: 17px}
+.code {font: 14px "SF Mono", Menlo, Consolas, monospace}
+.info {fill: #b3c4e3; font-size: 13px}
+.good {fill: #7ce4c1}
+.dark {fill: #191831; font-weight: 700}
+</style>
+<g shape-rendering="crispEdges">
+<path d="M0 8h4V4h4V0H904V4h4V8h4V204h-4v4h-4v4H8v-4H4v-4H0Z" fill="#1c1934"/>
+<g transform="translate(20 20)">
+<path d="M0 5H5V0H257V5H262V124H257V129H5V124H0Z" fill="#0d0f23"/>
+<path d="M0 5H5V0H257V5H262V119H257V124H5V119H0Z" fill="#433d64"/>
+<path fill="#282646" d="M4 4h254v116h-254z"/>
+<path fill="#433d64" d="M4 4h254v30h-254z"/>
+<path fill="#fa7681" d="M13 14h7v7h-7z"/>
+<path fill="#FFC34E" d="M25 14h7v7h-7z"/>
+<path fill="#62F2C4" d="M37 14h7v7h-7z"/>
+<text x="58" y="23" class="code" text-anchor="start">chrome://extensions</text>
+<g transform="translate(275 54) scale(2)">
+<path d="M4 0h1v1h-1zM4 1h2v1h-2zM0 2h7v1h-7zM0 3h8v1h-8zM0 4h7v1h-7zM4 5h2v1h-2zM4 6h1v1h-1z" fill="#FFC34E"/>
+</g>
+<text x="18" y="63" class="" text-anchor="start">开发者模式</text>
+<path fill="#5ae4ae" d="M204 47h40v18h-40z"/>
+<path fill="#122d3a" d="M228 50h13v12h-13z"/>
+<path fill="#85e5c4" d="M17 78h228v30h-228z"/>
+<g transform="translate(29 86) scale(2)">
+<path d="M2 0h1v1h-1zM1 1h3v1h-3zM0 2h5v1h-5zM2 3h1v1h-1zM2 4h1v1h-1zM0 6h5v1h-5z" fill="#18162e"/>
+</g>
+<text x="138" y="98" class="dark" text-anchor="middle">加载已解压的扩展程序</text>
+<text x="131" y="163" class="h" text-anchor="middle">1  加载扩展</text>
+</g>
+<g transform="translate(325 20)">
+<path d="M0 5H5V0H257V5H262V124H257V129H5V124H0Z" fill="#0d0f23"/>
+<path d="M0 5H5V0H257V5H262V119H257V124H5V119H0Z" fill="#433d64"/>
+<path fill="#282646" d="M4 4h254v116h-254z"/>
+<path fill="#433d64" d="M4 4h254v30h-254z"/>
+<path fill="#fa7681" d="M13 14h7v7h-7z"/>
+<path fill="#FFC34E" d="M25 14h7v7h-7z"/>
+<path fill="#62F2C4" d="M37 14h7v7h-7z"/>
+<text x="58" y="23" class="code" text-anchor="start">boardgamegeek.com</text>
+<g transform="translate(275 54) scale(2)">
+<path d="M4 0h1v1h-1zM4 1h2v1h-2zM0 2h7v1h-7zM0 3h8v1h-8zM0 4h7v1h-7zM4 5h2v1h-2zM4 6h1v1h-1z" fill="#FFC34E"/>
+</g>
+<g transform="translate(19 51) scale(2)">
+<path d="M8 0h6v1h-6zM7 1h1v1h-1zM14 1h1v1h-1zM6 2h1v1h-1zM15 2h1v1h-1zM6 3h1v1h-1zM15 3h1v1h-1zM6 4h1v1h-1zM15 4h1v1h-1zM6 5h1v1h-1zM15 5h1v1h-1zM7 6h1v1h-1zM14 6h1v1h-1zM5 7h2v1h-2zM15 7h2v1h-2zM3 8h2v1h-2zM17 8h2v1h-2zM1 9h2v1h-2zM19 9h2v1h-2zM0 10h1v1h-1zM21 10h1v1h-1zM0 11h1v1h-1zM21 11h1v1h-1zM0 12h1v1h-1zM21 12h1v1h-1zM0 13h1v1h-1zM4 13h2v1h-2zM16 13h2v1h-2zM21 13h1v1h-1zM1 14h3v1h-3zM5 14h1v1h-1zM16 14h1v1h-1zM18 14h3v1h-3zM4 15h1v1h-1zM17 15h1v1h-1zM4 16h1v1h-1zM17 16h1v1h-1zM3 17h1v1h-1zM18 17h1v1h-1zM3 18h1v1h-1zM10 18h1v1h-1zM12 18h1v1h-1zM18 18h1v1h-1zM2 19h1v1h-1zM9 19h1v1h-1zM11 19h2v1h-2zM19 19h1v1h-1zM2 20h1v1h-1zM8 20h1v1h-1zM12 20h1v1h-1zM19 20h1v1h-1zM1 21h1v1h-1zM8 21h1v1h-1zM12 21h2v1h-2zM20 21h1v1h-1zM1 22h1v1h-1zM7 22h1v1h-1zM13 22h1v1h-1zM20 22h1v1h-1zM1 23h1v1h-1zM7 23h1v1h-1zM13 23h2v1h-2zM20 23h1v1h-1zM2 24h5v1h-5zM14 24h6v1h-6z" fill="#110f26"/>
+<path d="M8 1h5v1h-5zM7 2h1v1h-1zM7 7h1v1h-1zM5 8h2v1h-2zM3 9h2v1h-2zM1 10h2v1h-2zM5 15h1v1h-1zM4 17h1v1h-1zM3 19h1v1h-1zM2 21h1v1h-1z" fill="#fff5a1"/>
+<path d="M13 1h1v1h-1zM8 2h6v1h-6zM7 3h7v1h-7zM7 4h7v1h-7zM7 5h7v1h-7zM8 6h5v1h-5zM8 7h6v1h-6zM7 8h10v1h-10zM5 9h13v1h-13zM3 10h16v1h-16zM1 11h19v1h-19zM1 12h4v1h-4zM7 12h8v1h-8zM17 12h3v1h-3zM6 13h9v1h-9zM6 14h9v1h-9zM6 15h10v1h-10zM5 16h11v1h-11zM5 17h5v1h-5zM13 17h4v1h-4zM4 18h5v1h-5zM13 18h4v1h-4zM4 19h4v1h-4zM14 19h4v1h-4zM3 20h4v1h-4zM14 20h4v1h-4zM3 21h4v1h-4zM15 21h4v1h-4zM2 22h4v1h-4zM15 22h4v1h-4z" fill="#ffc34c"/>
+<path d="M14 2h1v1h-1zM14 3h1v1h-1zM14 4h1v1h-1zM14 5h1v1h-1zM13 6h1v1h-1zM14 7h1v1h-1zM18 9h1v1h-1zM19 10h2v1h-2zM20 11h1v1h-1zM5 12h2v1h-2zM15 12h2v1h-2zM20 12h1v1h-1zM1 13h3v1h-3zM15 13h1v1h-1zM18 13h3v1h-3zM15 14h1v1h-1zM16 15h1v1h-1zM16 16h1v1h-1zM10 17h3v1h-3zM17 17h1v1h-1zM9 18h1v1h-1zM11 18h1v1h-1zM17 18h1v1h-1zM8 19h1v1h-1zM13 19h1v1h-1zM18 19h1v1h-1zM7 20h1v1h-1zM13 20h1v1h-1zM18 20h1v1h-1zM7 21h1v1h-1zM14 21h1v1h-1zM19 21h1v1h-1zM6 22h1v1h-1zM14 22h1v1h-1zM19 22h1v1h-1zM2 23h5v1h-5zM15 23h5v1h-5z" fill="#d66a34"/>
+</g>
+<g transform="translate(56 85) scale(3)">
+<path d="M6 0h1v1h-1zM5 1h2v1h-2zM4 2h2v1h-2zM0 3h1v1h-1zM3 3h2v1h-2zM0 4h4v1h-4zM1 5h2v1h-2z" fill="#62F2C4"/>
+</g>
+<text x="86" y="73" class="good" text-anchor="start">BGG 已登录</text>
+<text x="86" y="96" class="info" text-anchor="start">使用同一 Chrome 个人资料</text>
+<text x="131" y="163" class="h" text-anchor="middle">2  登录 BGG</text>
+</g>
+<g transform="translate(630 20)">
+<path d="M0 5H5V0H257V5H262V124H257V129H5V124H0Z" fill="#0d0f23"/>
+<path d="M0 5H5V0H257V5H262V119H257V124H5V119H0Z" fill="#433d64"/>
+<path fill="#282646" d="M4 4h254v116h-254z"/>
+<path fill="#433d64" d="M4 4h254v30h-254z"/>
+<path fill="#fa7681" d="M13 14h7v7h-7z"/>
+<path fill="#FFC34E" d="M25 14h7v7h-7z"/>
+<path fill="#62F2C4" d="M37 14h7v7h-7z"/>
+<text x="58" y="23" class="code" text-anchor="start">bgg status --json</text>
+<text x="17" y="67" class="code" text-anchor="start">session</text>
+<text x="127" y="67" class="code good" text-anchor="start">signed_in</text>
+<text x="17" y="97" class="code" text-anchor="start">mode</text>
+<text x="127" y="97" class="code good" text-anchor="start">background</text>
+<text x="131" y="163" class="h" text-anchor="middle">3  检查连接</text>
+</g>
+</g></svg>

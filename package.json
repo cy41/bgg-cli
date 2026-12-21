@@ -2,11 +2,10 @@
   "name": "@cy41/bgg-cli",
   "version": "1.4.0",
   "description": "BoardGameGeek research for macOS: find rules, check card lists, and archive original images.",
-  "private": true,
-  "license": "UNLICENSED",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/cy41/bgg-cli.git"
+  "license": "MIT",
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
   },
   "os": ["darwin"],
   "engines": {
@@ -16,7 +15,8 @@
     "bgg": "bgg"
   },
   "scripts": {
-    "test": "./scripts/check.sh"
+    "test": "./scripts/check.sh",
+    "pack:public": "python3 -B scripts/npm_pack.py"
   },
   "files": [
     "bgg",
@@ -42,9 +42,14 @@
     "skills/bgg-research/scripts/verify_session.py",
     "skills/bgg-research/scripts/bggcli/*.{py,swift,js}",
     "skills/bgg-research/scripts/bggcli/gallery.html",
-    "README.en.md",
-    "CHECKS.md",
-    "docs/reference.*.md",
-    "docs/images/*.svg"
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE",
+    "CHANGELOG.md",
+    "docs/reference.en.md",
+    "docs/reference.zh-CN.md",
+    "docs/images/banner.svg",
+    "docs/images/auth.en.svg",
+    "docs/images/auth.zh-CN.svg"
   ]
 }

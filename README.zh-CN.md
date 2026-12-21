@@ -1,0 +1,84 @@
+![BGG CLI — 在终端查阅 BoardGameGeek](docs/images/banner.svg)
+
+[![npm](https://img.shields.io/npm/v/%40cy41%2Fbgg-cli?logo=npm&logoColor=white&color=cb3837)](https://www.npmjs.com/package/@cy41/bgg-cli)
+![macOS](https://img.shields.io/badge/macOS-242938?logo=apple&logoColor=white)
+![Chrome 116+](https://img.shields.io/badge/Chrome-116%2B-3975d4?logo=googlechrome&logoColor=white)
+[![License MIT](https://img.shields.io/badge/license-MIT-25956d)](LICENSE)
+
+[English](README.md) · **简体中文** · [命令参考](docs/reference.zh-CN.md) · [更新日志](CHANGELOG.md)
+
+在 macOS 终端查询 [BoardGameGeek](https://boardgamegeek.com/) 规则书，按页核对牌数，把卡牌、版图和配件原图整理成离线图册。BGG CLI 是非官方工具。
+
+## 快速开始
+
+```sh
+npm install -g @cy41/bgg-cli
+bgg --version
+bgg search 'Grand Austria Hotel' --exact
+```
+
+需要 macOS、Node.js 18.17+ 和 npm、Python 3.9+ 及 Apple 命令行工具（缺少时运行 `xcode-select --install`）。请使用当前用户可写的 npm 全局目录。安装包内含 Chrome 扩展和 Codex Skill，可按需启用。
+
+## 查阅《奥地利大饭店》
+
+[2015 年基础版](https://boardgamegeek.com/boardgame/182874/grand-austria-hotel)的游戏编号是 **182874**。查询公开资料和下载原图都不需要登录 BGG。
+
+| 任务 | 命令 |
+| --- | --- |
+| 游戏资料与机制 | `bgg game 182874` |
+| 组件、尺寸与材质 | `bgg components 182874` |
+| 查前三页英文规则 | `bgg rules 182874 --lang en --pages 3` |
+| 筛选卡表 | `bgg files 182874 --kind cards --pages 5` |
+| 核对附件版本 | `bgg file 155409` |
+| 下载一张原图 | `bgg images 182874 --image 3232424` |
+| 归档整个图库 | `bgg images 182874 --all --download` |
+| 断点续传或离线校验 | `bgg images 182874 --resume` · `bgg images 182874 --local` |
+
+在 `~/.local/share/bgg-cli/games/182874/images/` 打开 `index.html` 浏览图册，也可用代码读取 `manifest.json`。标题和标签只用于初筛，查看[分类复核和纠正方法](docs/reference.zh-CN.md#原图续传与分类)。
+
+## 用 Chrome 下载附件
+
+首次使用时运行以下命令注册本机通信程序，复制输出的扩展目录。
+
+```sh
+bgg setup chrome
+```
+
+![加载扩展、登录 BGG 并检查连接](docs/images/auth.zh-CN.svg)
+
+1. 在 Chrome 116+ 普通窗口进入 `chrome://extensions`，开启**开发者模式**，点**加载已解压的扩展程序**。按 ⌘⇧G 粘贴目录，选择该文件夹。
+2. 在同一 Chrome 个人资料中[登录 BGG](https://boardgamegeek.com/login)。已有登录状态可跳过，无需保留 BGG 标签。
+3. 运行 `bgg status --json`，确认 `session=signed_in`、`mode=background` 且 `extension_version` ≥ 1.4.0。
+
+下载时请保留一个 Chrome 普通窗口。扩展会创建临时后台标签，完成后自动关闭。你接管该页时，扩展会保留它。CLI 不接收密码或 Cookie。[排查连接问题](docs/reference.zh-CN.md#登录与附件)
+
+### 客人牌一共有多少张？
+
+下载[英文规则书](https://boardgamegeek.com/filepage/155409/official-english-rules)和[按号卡表](https://boardgamegeek.com/filepage/223537/all-staff-and-guest-cards-sorted-by-number)时，使用各自的文件页编号。
+
+```sh
+bgg get 155409 --game 182874 --kind rules --json
+bgg get 223537 --game 182874 --kind cards --json
+bgg find 182874 'Guest cards' --kind rules
+```
+
+规则书第 2 页列出 **56 张客人牌**，卡表编号为 49 到 104。返回 `cached: true` 表示已复用校验通过的本地文件，加 `--refresh` 强制联网下载。
+
+## 在 Codex 中使用
+
+```sh
+bgg setup skill
+```
+
+命令将 Skill 链接到 `$CODEX_HOME/skills/`，默认是 `~/.codex/skills/`。新开一个 Codex 对话，试试这条指令。
+
+> 用 $bgg-research 核对《奥地利大饭店》基础版有多少张客人牌。注明规则书页码，与按号卡表交叉核对。把卡牌、版图、配件原图分类归档，给我离线图册路径。
+
+## 帮助与更新
+
+- `bgg --help` 列出全部命令。加 `--json` 获取结构化结果。离线指南位于 `$(npm root -g)/@cy41/bgg-cli/docs/`。
+- 升级时在相同 npm 前缀下重跑安装命令。扩展有更新时，在 `chrome://extensions` 重载原扩展。已有源码或独立 Skill 安装时请沿用原路径。
+
+## 许可证
+
+软件采用 [MIT](LICENSE) 许可证。规则书、图片及玩家投稿的权利归各自权利人。分发素材前请核对授权及 [BGG 使用条款](https://boardgamegeek.com/terms)。

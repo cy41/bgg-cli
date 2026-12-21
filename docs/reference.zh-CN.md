@@ -1,6 +1,6 @@
 # BGG CLI 命令参考
 
-[安装与登录](../README.md) · 简体中文 / [English](reference.en.md)
+[安装与登录](../README.zh-CN.md) · 简体中文 / [English](reference.en.md)
 
 用 `bgg --help` 查看命令，用 `bgg images --help` 查看某个命令的选项。下文以[《奥地利大饭店》](https://boardgamegeek.com/boardgame/182874/grand-austria-hotel)基础版为例。
 
@@ -71,7 +71,7 @@ bgg find 182874 'Guest cards' --source bd8876eaa18c --json
 bgg find 182874 'staff' --kind cards --ocr --limit 20
 ```
 
-`--source` 接受 `list` 中可唯一匹配的 SHA-256 前缀。上例指向[实测的英文规则版本](../CHECKS.md)，第 2 页列出 56 张客人牌。若手头版本不同，请换成本地指纹。
+`--source` 接受 `list` 中可唯一匹配的 SHA-256 前缀。上例指向[英文规则书](https://boardgamegeek.com/filepage/155409/official-english-rules)，第 2 页列出 56 张客人牌。若手头版本不同，请换成本地指纹。
 
 `find` 保留 PDF 物理页码，把 UTF-8 表格或文本视为一页。默认返回 10 条，`--limit` 上限 500。`--ocr` 用本机 Apple Vision 识别无文本的 PDF 页和 PNG、JPEG，结果单独缓存。自动处理时请核对 `skipped`、`truncated` 和每条命中的 `ocr`，尤其注意数字与图标。
 
@@ -142,9 +142,10 @@ bgg fetch 182874 'https://www.lookout-spiele.de/upload/en_grandaustriahotel.html
 ```sh
 python3 -B scripts/package.py --sync-skill
 npm test
-npm pack
+npm run pack:public
 ```
 
-- npm 包内含 CLI、Chrome 扩展和 [Skill](../skills/bgg-research/SKILL.md)。安装包本身不会注册扩展或写入 Codex 目录。请按[首次配置](../README.md)分别启用。
+- `npm run pack:public` 在 `output/release/` 中生成 `.tgz` 安装包。
+- npm 包内含 CLI、Chrome 扩展和 [Skill](../skills/bgg-research/SKILL.md)。安装包本身不会注册扩展或写入 Codex 目录。请按[首次配置](../README.zh-CN.md)分别启用。
 - 如需独立分发，用 `python3 -B scripts/package.py bgg-research.zip --skill` 生成独立 Skill，用 `python3 -B scripts/package.py bgg-cli.zip` 生成含测试的源码包。请指定新的输出文件名。
 - 已使用源码或独立 Skill 安装时，在原目录运行 `bash scripts/install.sh` 可一起安装本机通信程序、CLI 和 Skill。保留这个目录，将 `~/.local/bin` 加入 `PATH`。不要再为同一 Chrome 个人资料注册另一份安装。

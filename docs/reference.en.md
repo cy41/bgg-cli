@@ -1,6 +1,6 @@
 # BGG CLI reference
 
-[Installation and sign-in](../README.en.md) · [简体中文](reference.zh-CN.md) / English
+[Installation and sign-in](../README.md) · [简体中文](reference.zh-CN.md) / English
 
 Run `bgg --help` for the command list or `bgg images --help` for a command’s options. These examples use the base game of [Grand Austria Hotel](https://boardgamegeek.com/boardgame/182874/grand-austria-hotel).
 
@@ -71,7 +71,7 @@ bgg find 182874 'Guest cards' --source bd8876eaa18c --json
 bgg find 182874 'staff' --kind cards --ocr --limit 20
 ```
 
-`--source` takes a unique SHA-256 prefix from `list`. The example refers to [the English rulebook used in the project checks](../CHECKS.md). Page 2 lists 56 guest cards. Substitute your local digest if you have a different copy.
+`--source` takes a unique SHA-256 prefix from `list`. The example refers to the [English rulebook](https://boardgamegeek.com/filepage/155409/official-english-rules). Page 2 lists 56 guest cards. Substitute your local digest if you have a different copy.
 
 `find` keeps physical PDF page numbers and treats UTF-8 tables and text files as one page each. It returns 10 hits by default, up to 500 with `--limit`. `--ocr` uses Apple Vision locally for PDF pages without text and for PNG and JPEG images. OCR results have a separate cache. In scripts, inspect `skipped`, `truncated` and each hit’s `ocr` flag. Double-check numbers and icons.
 
@@ -142,9 +142,10 @@ In the root of your Git checkout, sync changes to the CLI or extension into the 
 ```sh
 python3 -B scripts/package.py --sync-skill
 npm test
-npm pack
+npm run pack:public
 ```
 
-- The npm package includes the CLI, Chrome extension, and [Skill](../skills/bgg-research/SKILL.md). Installation leaves Chrome and Codex settings untouched. Follow the [setup instructions](../README.en.md) to enable each component.
+- `npm run pack:public` writes a `.tgz` archive to `output/release/`.
+- The npm package includes the CLI, Chrome extension, and [Skill](../skills/bgg-research/SKILL.md). Installation leaves Chrome and Codex settings untouched. Follow the [setup instructions](../README.md) to enable each component.
 - For a standalone Skill, run `python3 -B scripts/package.py bgg-research.zip --skill`. To include the full source and tests, run `python3 -B scripts/package.py bgg-cli.zip`. Use new output filenames.
 - If you already use a source checkout or standalone Skill, run `bash scripts/install.sh` in its original directory to install the native host, CLI, and Skill together. Keep that directory in place and add `~/.local/bin` to `PATH`. Avoid registering a second installation for the same Chrome profile.

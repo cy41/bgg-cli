@@ -3,6 +3,8 @@ __pycache__/
 *.py[cod]
 .venv/
 node_modules/
+.npmrc
+*recovery*codes*.txt
 .ruff_cache/
 .pytest_cache/
 .DS_Store

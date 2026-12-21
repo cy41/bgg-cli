@@ -9,7 +9,7 @@ from xml.etree import ElementTree
 from bggcli.cli import parser
 
 _ROOT = Path(__file__).resolve().parents[1]
-_GUIDES = (("README.md", "README.en.md"), ("docs/reference.zh-CN.md", "docs/reference.en.md"))
+_GUIDES = (("README.zh-CN.md", "README.md"), ("docs/reference.zh-CN.md", "docs/reference.en.md"))
 
 
 def examples(text):
@@ -29,7 +29,7 @@ class ReadmeTests(TestCase):
             self.assertTrue(commands)
             translated = list(examples((_ROOT / english).read_text()))
             # 参考页示范导入本地文件，列名和版本名随语言变化。
-            if chinese == "README.md":
+            if english == "README.md":
                 self.assertEqual(commands, translated)
             else:
                 self.assertEqual([c.split()[1] for c in commands], [c.split()[1] for c in translated])
@@ -43,7 +43,13 @@ class ReadmeTests(TestCase):
                         self.assertTrue(parsed.cmd or parsed.version)
 
     def test_local_links(self):
-        for name in (*_GUIDES[0], *_GUIDES[1], "CHECKS.md", "skills/bgg-research/SKILL.md"):
+        for name in (
+            *_GUIDES[0],
+            *_GUIDES[1],
+            "CHECKS.md",
+            "CHANGELOG.md",
+            "skills/bgg-research/SKILL.md",
+        ):
             source = _ROOT / name
             for link in re.findall(r"\]\(([^)]+)\)", source.read_text()):
                 if link.startswith("https://"):

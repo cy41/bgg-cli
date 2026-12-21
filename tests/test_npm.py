@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import shutil
 import stat
 import subprocess
@@ -10,6 +11,7 @@ import tarfile
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase, skipUnless
+from zipfile import ZipFile
 
 from scripts import package as bundle
 
@@ -46,6 +48,49 @@ class NpmTests(TestCase):
         self.assertEqual(run.returncode, 0, run.stderr or run.stdout)
         return run.stdout
 
+    def test_source_archive_has_bilingual_docs_and_license(self):
+        target = self.root / "source.zip"
+        self.invoke(sys.executable, "-B", _ROOT / "scripts/package.py", target)
+        with ZipFile(target) as archive:
+            for name in bundle.PUBLIC_DOCS:
+                self.assertEqual(archive.read("bgg-cli/" + name), (_ROOT / name).read_bytes())
+
+    def check_docs(self, tar, version):
+        def read(name):
+            return tar.extractfile("package/" + name).read().decode("utf-8")
+
+        package = f"{_NAME}@{version}"
+        banner = "docs/images/banner.svg"
+        docs = {banner, "README.md", "README.zh-CN.md", "LICENSE", "CHANGELOG.md"}
+        readme = read("README.md")
+        self.assertTrue(readme.startswith("![BGG CLI"))
+        self.assertEqual(readme.count(f"https://cdn.jsdelivr.net/npm/{package}/{banner}"), 1)
+        for badge in ("npm", "macOS", "Chrome 116+", "License MIT"):
+            self.assertIn(f"![{badge}](https://img.shields.io/", readme)
+        self.assertLess(readme.index("## Quick start"), readme.index("# 简体中文"))
+        self.assertIn("[简体中文](#简体中文)", readme)
+        self.assertIn("[English](#quick-start)", readme)
+        self.assertIn("## 快速开始", read("README.zh-CN.md"))
+        self.assertEqual(readme.count("npm install -g " + _NAME), 2)
+        self.assertEqual(read("LICENSE"), (_ROOT / "LICENSE").read_text())
+        self.assertTrue(read("LICENSE").startswith("MIT License"))
+        self.assertIn(f"## {version}\n", read("CHANGELOG.md"))
+        for name in ("LICENSE", "CHANGELOG.md"):
+            self.assertIn(f"](https://unpkg.com/{package}/{name})", readme)
+        for lang in ("zh-CN", "en"):
+            image = f"docs/images/auth.{lang}.svg"
+            reference = f"docs/reference.{lang}.md"
+            docs.update((image, reference))
+            self.assertIn(f"](https://cdn.jsdelivr.net/npm/{package}/{image})", readme)
+            self.assertIn(f"](https://unpkg.com/{package}/{reference})", readme)
+        self.assertEqual(set(bundle.PUBLIC_DOCS), docs)
+        for name in docs:
+            if name.endswith(".md"):
+                for link in re.findall(r"\]\(([^)]+)\)", read(name)):
+                    self.assertTrue(link.startswith(("https://", "#")), (name, link))
+            else:
+                self.assertEqual(read(name), (_ROOT / name).read_text())
+
     def test_pack_install_and_setup(self):
         project = self.root / "source"
         ignored = shutil.ignore_patterns(
@@ -73,25 +118,46 @@ class NpmTests(TestCase):
             "output/run.log",
             "bggcli/__pycache__/cli.pyc",
             "chrome/profile.json",
+            "bggcli/local-notes.txt",
+            "bggcli/dev.py",
+            "bggcli/local.js",
+            "bggcli/private.swift",
+            "docs/images/local.svg",
+            "docs/reference.local.md",
             "skills/bgg-research/assets/chrome/Cookies",
             "skills/bgg-research/scripts/output/bin/public",
             "skills/bgg-research/scripts/debug.log",
         ):
             path = project / name
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text("fixture", encoding="utf-8")
+            path.write_text("never-include-local-fixture", encoding="utf-8")
         flags = ("--ignore-scripts", "--offline")
-        (packed,) = json.loads(self.invoke("npm", "pack", "--json", *flags, cwd=project))
+        (packed,) = json.loads(self.invoke("npm", "run", "--silent", "pack:public", cwd=project))
         self.assertEqual(packed["name"], _NAME)
-        archive = project / packed["filename"]
+        archive = project / "output/release" / packed["filename"]
         with tarfile.open(archive) as tar:
+            manifest = json.load(tar.extractfile("package/package.json"))
+            self.assertEqual(manifest["license"], "MIT")
+            self.assertEqual(manifest["version"], packed["version"])
+            self.assertFalse(manifest.get("private"))
+            self.assertNotIn("repository", manifest)
+            self.assertNotIn("scripts", manifest)
+            self.assertEqual(
+                manifest["publishConfig"],
+                {"access": "public", "registry": "https://registry.npmjs.org/"},
+            )
+            self.check_docs(tar, packed["version"])
+            self.assertNotIn("package/CHECKS.md", tar.getnames())
             for member in tar:
                 path = Path(member.name)
                 self.assertEqual(path.parts[0], "package")
                 self.assertNotIn("..", path.parts)
                 self.assertTrue(member.isfile(), member.name)
+                data = tar.extractfile(member).read()
+                for forbidden in (b"never-include-local-fixture", b"github.com/cy41/", b"git+https://"):
+                    self.assertNotIn(forbidden, data, member.name)
                 self.assertTrue(set(path.parts).isdisjoint({"output", "__pycache__", "games"}))
-                self.assertNotIn(path.name, {".env", "Cookies", "profile.json"})
+                self.assertNotIn(path.name, {".env", "Cookies", "profile.json", "local-notes.txt"})
                 self.assertNotIn(path.suffix, {".pyc", ".tgz", ".log", ".pdf", ".zip"})
 
         self.invoke(

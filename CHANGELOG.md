@@ -1,0 +1,27 @@
+# Changelog
+
+The [MIT license](LICENSE) covers BGG CLI and its documentation. Downloaded rulebooks, images, and community contributions remain subject to their owners’ terms.
+
+## 1.4.0
+
+First npm release for macOS. Install with `npm install -g @cy41/bgg-cli`.
+
+### Added
+
+- Bundle the Chrome extension and Codex Skill with the CLI. Enable each independently with `bgg setup chrome` or `bgg setup skill`.
+- Add English and Simplified Chinese guides that walk through finding rules, checking a card list, and archiving original images for *Grand Austria Hotel*.
+
+### Changed
+
+- Use the download link on the BGG file page in a temporary background tab. Chrome reuses your signed-in session and closes the tab after the transfer. If you take over the tab, the extension leaves it open.
+- Only live BGG attachment downloads need a Chrome tab. Public lookups, session checks, cache hits, and offline searches run without one.
+
+### Fixed
+
+- Correct category matching for storage and merchandise photos while preserving manual classifications.
+
+## Earlier local builds
+
+- **1.3.x** checked Chrome sign-in without a dedicated tab. Direct requests for attachment links failed with HTTP 403 in 1.3.3.
+- **1.2.1** supported consecutive downloads through a dedicated Chrome tab and verified cached files by SHA-256.
+- **1.1** supported windowless game, component, and file searches, plus local archiving of public publisher downloads.
