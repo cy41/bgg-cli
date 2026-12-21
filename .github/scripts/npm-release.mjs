@@ -1,6 +1,7 @@
 // 发布前检查候选包，发布后用独立 HOME 从公共仓库安装。手动演练只读取已有 latest。
 import assert from 'node:assert/strict';
 import {releaseChannel} from './channel.mjs';
+import {verifyReadme, verifyMetadata} from './readme.mjs';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {appendFileSync, mkdtempSync, readFileSync, readdirSync, rmSync} from 'node:fs';
@@ -10,12 +11,10 @@ import {setTimeout as sleep} from 'node:timers/promises';
 
 const name = '@cy41/bgg-cli';
 const registry = 'https://registry.npmjs.org/';
-const {GITHUB_EVENT_NAME: event, VERSION: version, INTEGRITY: integrity} = process.env;
+const {GITHUB_EVENT_NAME: event, VERIFY_RUN: recheck} = process.env;
 
-function verifyReadme(text) {
-  assert.ok(text.startsWith('![BGG CLI'));
-  assert.ok(text.includes('## Quick start') && text.includes('# 简体中文'));
-  assert.ok(text.includes('npm install -g ' + name));
+function digest(file) {
+  return 'sha512-' + createHash('sha512').update(readFileSync(file)).digest('base64');
 }
 
 async function packument() {
@@ -40,8 +39,8 @@ async function check() {
   assert.equal(pkg.scripts, undefined);
   assert.deepEqual(pkg.publishConfig, {registry, access: 'public'});
   verifyReadme(extract('README.md'));
-  const digest = 'sha512-' + createHash('sha512').update(readFileSync(file)).digest('base64');
-  appendFileSync(process.env.GITHUB_OUTPUT, 'version=' + version + '\nintegrity=' + digest + '\n');
+  const checksum = digest(file);
+  appendFileSync(process.env.GITHUB_OUTPUT, 'version=' + version + '\nintegrity=' + checksum + '\n');
   if (event === 'push') {
     const data = await packument();
     const latest = data['dist-tags'].latest;
@@ -51,28 +50,38 @@ async function check() {
     appendFileSync(process.env.GITHUB_OUTPUT, 'channel=' + channel + '\n');
     console.log('Current latest:', latest, 'target tag:', channel);
   }
-  console.log(name, version, digest);
+  console.log(name, version, checksum);
 }
 
 async function verify() {
   const live = event === 'push';
   assert.ok(live || event === 'workflow_dispatch');
+  let {VERSION: version, INTEGRITY: integrity} = process.env;
+  if (recheck) {
+    assert.equal(event, 'workflow_dispatch');
+    const files = readdirSync('output/original');
+    assert.equal(files.length, 1);
+    const match = /^cy41-bgg-cli-(\d+\.\d+\.\d+)\.tgz$/.exec(files[0]);
+    assert.ok(match);
+    version = match[1];
+    integrity = digest(join('output/original', files[0]));
+    console.log('Rechecking run', recheck, version, integrity);
+  }
   const deadline = Date.now() + 8 * 60_000;
   for (;;) {
     try {
       const data = await packument();
       const latest = data['dist-tags'].latest;
-      if (live) {
-        const channel = process.env.CHANNEL;
+      const target = live || recheck ? version : latest;
+      if (live || recheck) {
+        const channel = live ? process.env.CHANNEL : releaseChannel(version, latest);
         assert.equal(data['dist-tags'][channel], version);
         assert.equal(data.versions[version].dist.integrity, integrity);
-        if (channel !== 'latest') {
-          assert.notEqual(latest, version, 'Maintenance release must not replace latest');
-          install(version, name + '@' + version);
-        }
+        if (channel !== 'latest') assert.notEqual(latest, version);
+        console.log('Registry integrity verified:', version, channel);
       }
-      assert.equal(data.readmeFilename, 'README.md');
-      verifyReadme(data.readme);
+      verifyMetadata(data, target);
+      if (target !== latest) install(target, name + '@' + target);
       install(latest);
       return;
     } catch (error) {

@@ -1,10 +1,15 @@
 name: Publish to npm
-run-name: ${{ github.event_name == 'workflow_dispatch' && 'Dry run' || 'Release' }} · ${{ github.ref_name }}
+run-name: ${{ inputs.verify_run && 'Verify published package' || github.event_name == 'workflow_dispatch' && 'Dry run' || 'Release' }} · ${{ github.ref_name }}
 
 on:
   push:
     tags: ['v[0-9]+.[0-9]+.[0-9]+']
   workflow_dispatch:
+    inputs:
+      verify_run:
+        description: Previous release run ID to verify without publishing
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -15,7 +20,7 @@ concurrency:
 
 jobs:
   build:
-    if: github.repository == 'cy41/bgg-cli'
+    if: github.repository == 'cy41/bgg-cli' && !inputs.verify_run
     runs-on: macos-15
     timeout-minutes: 15
     outputs:
@@ -42,7 +47,7 @@ jobs:
           fi
       - name: Run offline tests on macOS
         run: |
-          node --test .github/scripts/channel.test.mjs
+          node --test .github/scripts/*.test.mjs
           npm test
       - name: Build and verify the public tarball
         id: pack
@@ -94,8 +99,13 @@ jobs:
   verify:
     needs: [build, publish]
     if: >-
-      !cancelled() && needs.build.result == 'success' &&
-      (needs.publish.result == 'success' || github.event_name == 'workflow_dispatch')
+      !cancelled() && github.repository == 'cy41/bgg-cli' &&
+      ((github.event_name == 'workflow_dispatch' && inputs.verify_run != '') ||
+       (needs.build.result == 'success' &&
+        (needs.publish.result == 'success' || github.event_name == 'workflow_dispatch')))
+    permissions:
+      contents: read
+      actions: read
     runs-on: macos-15
     timeout-minutes: 12
     steps:
@@ -106,9 +116,18 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
+      - name: Retrieve the original release artifact
+        if: inputs.verify_run != ''
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: public-package
+          path: output/original
+          run-id: ${{ inputs.verify_run }}
+          github-token: ${{ github.token }}
       - name: Check the registry and install anonymously
         env:
           VERSION: ${{ needs.build.outputs.version }}
           INTEGRITY: ${{ needs.build.outputs.integrity }}
           CHANNEL: ${{ needs.build.outputs.channel }}
+          VERIFY_RUN: ${{ inputs.verify_run }}
         run: node .github/scripts/npm-release.mjs verify
