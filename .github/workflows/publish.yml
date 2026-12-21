@@ -1,0 +1,109 @@
+name: Publish to npm
+run-name: ${{ github.event_name == 'workflow_dispatch' && 'Dry run' || 'Release' }} · ${{ github.ref_name }}
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: npm-${{ github.event_name }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'cy41/bgg-cli'
+    runs-on: macos-15
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.pack.outputs.version }}
+      integrity: ${{ steps.pack.outputs.integrity }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Check release version and branch
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor HEAD origin/main
+          version=$(node -p "require('./package.json').version")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            [[ "$GITHUB_REF" == "refs/tags/v$version" ]] || { echo "::error::Tag must be v$version"; exit 1; }
+          fi
+      - name: Run offline tests on macOS
+        run: npm test
+      - name: Build and verify the public tarball
+        id: pack
+        run: |
+          set -euo pipefail
+          # 仅在临时工作区补齐 npm 核对 OIDC 来源所需的仓库地址。
+          npm pkg set repository.type=git "repository.url=git+https://github.com/$GITHUB_REPOSITORY.git"
+          npm run pack:public
+          node .github/scripts/npm-release.mjs check
+      - name: Rehearse without publishing
+        if: github.event_name == 'workflow_dispatch'
+        # 空缓存离线演练，避免已发布版本触发重复发布检查。
+        run: npm publish output/release/*.tgz --dry-run --offline --cache="$(mktemp -d)" --ignore-scripts --no-provenance --access public
+      - name: Pass the checked tarball to the publisher
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: public-package
+          path: output/release/*.tgz
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: build
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: public-package
+      - name: Publish the exact tarball with npm trusted publishing
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+          INTEGRITY: ${{ needs.build.outputs.integrity }}
+        run: |
+          set -euo pipefail
+          file="cy41-bgg-cli-$VERSION.tgz"
+          [[ "sha512-$(openssl dgst -sha512 -binary "$file" | openssl base64 -A)" == "$INTEGRITY" ]]
+          npm publish "./$file" --ignore-scripts --access public --tag latest --no-provenance --registry=https://registry.npmjs.org/
+
+  verify:
+    needs: [build, publish]
+    if: >-
+      !cancelled() && needs.build.result == 'success' &&
+      (needs.publish.result == 'success' || github.event_name == 'workflow_dispatch')
+    runs-on: macos-15
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Check the registry and install anonymously
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+          INTEGRITY: ${{ needs.build.outputs.integrity }}
+        run: node .github/scripts/npm-release.mjs verify

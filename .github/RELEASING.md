@@ -1,0 +1,16 @@
+# npm 发版
+
+[发版工作流](workflows/publish.yml) 只对 `cy41/bgg-cli` 生效。普通提交不发包。GitHub Actions 里的 **Run workflow** 用于演练，只测试、打包和检查现有的公开安装。
+
+1. 在 `main` 中统一 `package.json` 和 `chrome/manifest.json` 的稳定版本号，更新徽章、更新日志和相关示例。执行 `python3 -B scripts/package.py --sync-skill` 和 `npm test`，提交并推送。
+2. 在要发布的提交上创建同名版本标签。下列命令会触发公开发布。
+
+```sh
+tag="v$(node -p "require('./package.json').version")"
+git tag "$tag"
+git push origin "refs/tags/$tag"
+```
+
+工作流检查标签指向的提交是否已存在于 `main`，在 macOS 上测试并构建公开包。发布任务只接收校验过的压缩包，通过 [npm 可信发布](https://docs.npmjs.com/trusted-publishers/) 获取短期身份，无需配置 `NPM_TOKEN`。可信发布方固定为 `cy41/bgg-cli` 和 `publish.yml`，更名时需先更新 npm 设置。
+
+GitHub 仓库保持私有。为匹配发布身份，CI 构建的公开包在 `repository.url` 中注明仓库地址。私有仓库不生成来源证明。发布后检查 `latest`、包指纹、双语 README 和未登录安装。如果只有最后的安装检查失败，在 Actions 中重跑失败任务即可。已发布的版本不能覆盖。
