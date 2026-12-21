@@ -7,4 +7,4 @@
 - 修改后跑 `./scripts/check.sh`。用 `python3 -B scripts/verify_session.py` 验证真实连续下载并复查缓存，核对临时页清理和焦点保持。单独记录联网、缓存、模拟与受阻的结果。
 - 分页可能先变页码再换图片，必须同时核对图片编号和总数。仅在 BGG 明示 original 且所属游戏、图片编号、实际像素都一致时归档。
 - 修改顶层源码后运行 `python3 scripts/package.py --sync-skill`。勿手改 Skill 下生成的 scripts 和 assets/chrome 或覆写用户的扩展注册。发布包只收代码、说明、测试、扩展和 Skill。
-- 对外发布只用 `npm run pack:public` 生成的归档。包根目录仅保留一个 `README.md`，否则 npm 可能选中其他语言。发布后核对 registry 的 `readmeFilename`、正文和未登录安装结果。
+- 对外发布只用 `npm run pack:public` 生成的归档。包根目录仅保留一个 `README.md`，否则 npm 可能选中其他语言。发布后核对 registry 的 `readmeFilename`、正文和未登录安装结果。发布旧维护版后也要复查包级 README，`latest` 未变时正文仍可能被清空。

@@ -78,6 +78,14 @@ class NpmTests(TestCase):
         self.assertIn("[English](#quick-start)", readme)
         self.assertIn("## 快速开始", readme)
         self.assertEqual(readme.count("npm install -g " + _NAME), 2)
+        for command in (
+            "bgg language zh",
+            "bgg language en",
+            "bgg language reset",
+            "bgg --locale zh rules 182874 --lang en",
+        ):
+            for section in readme.split("# 简体中文", 1):
+                self.assertIn(command, section)
         self.assertEqual(read("LICENSE"), (_ROOT / "LICENSE").read_text())
         self.assertTrue(read("LICENSE").startswith("MIT License"))
         self.assertIn(f"## {version}\n", read("CHANGELOG.md"))

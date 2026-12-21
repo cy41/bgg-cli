@@ -1,6 +1,6 @@
 ![BGG CLI — BoardGameGeek in your terminal](docs/images/banner.svg)
 
-[![npm v1.5.0 · macOS · Chrome 116+ · MIT](docs/images/badges.svg)](https://www.npmjs.com/package/@cy41/bgg-cli)
+[![npm v1.5.1 · macOS · Chrome 116+ · MIT](docs/images/badges.svg)](https://www.npmjs.com/package/@cy41/bgg-cli)
 
 **English** · [简体中文](README.zh-CN.md) · [Commands](docs/reference.en.md) · [Changelog](CHANGELOG.md)
 
@@ -18,14 +18,14 @@ Requires macOS, Node.js 18.17+ with npm, Python 3.9+, and Apple Command Line Too
 
 ### CLI language
 
-English is the default. Run `bgg language zh` to save Simplified Chinese for this library, `bgg language en` to switch back, or `bgg language` to see which setting is active.
+The CLI defaults to English. Use `bgg language zh` to save Simplified Chinese for this library or `bgg language en` to switch back. Run `bgg language` to check the active setting and `bgg language reset` to clear the saved preference.
 
 ```sh
 bgg --locale zh --help
 bgg --locale zh rules 182874 --lang en
 ```
 
-`--locale` changes the interface for one command. `--lang` filters the language of the files on BGG. See [language settings](docs/reference.en.md#cli-language) for environment variables and reset.
+`--locale zh` switches the interface to Chinese for one command. In the second example, `--lang en` filters the results to English rulebooks. For scripts, set [`BGG_LOCALE`](docs/reference.en.md#cli-language) to override the saved preference.
 
 ## Explore Grand Austria Hotel
 

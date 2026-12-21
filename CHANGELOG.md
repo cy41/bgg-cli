@@ -2,6 +2,12 @@
 
 The [MIT license](LICENSE) covers BGG CLI and its documentation. Downloaded rulebooks, images, and community contributions remain subject to their owners’ terms.
 
+## 1.5.1
+
+### Fixed
+
+- Restore the bilingual overview on npm and show how to clear a saved language with `bgg language reset` in both quick starts.
+
 ## 1.5.0
 
 ### Added
