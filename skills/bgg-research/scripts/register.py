@@ -30,7 +30,7 @@ def _manifest_folder():
     return folder
 
 
-def _host():
+def _host(*, restore_executable=False):
     host = ROOT / "scripts/bgg-native"
     _directory(ROOT)
     _directory(host.parent)
@@ -38,13 +38,25 @@ def _host():
         info = host.lstat()
     except FileNotFoundError:
         raise ValueError("缺少可执行的 bgg-native。") from None
-    if (
-        not stat.S_ISREG(info.st_mode)
-        or info.st_uid != os.geteuid()
-        or info.st_mode & 0o022
-        or not info.st_mode & stat.S_IXUSR
-    ):
+    if not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid() or info.st_mode & 0o022:
         raise ValueError("bgg-native 必须是当前用户拥有的可执行文件，且不能由其他用户写入。")
+    if not info.st_mode & stat.S_IXUSR:
+        # npm 或解压工具可能丢失执行位。只修复已核验的、独占的本机程序。
+        if not restore_executable or info.st_nlink != 1:
+            raise ValueError("bgg-native 必须是可执行文件。")
+        fd = os.open(host, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        try:
+            now = os.fstat(fd)
+            if (
+                not os.path.samestat(info, now)
+                or now.st_mode != info.st_mode
+                or now.st_uid != info.st_uid
+                or now.st_nlink != 1
+            ):
+                raise ValueError("本机通信程序已变更，请重新安装。")
+            os.fchmod(fd, stat.S_IMODE(info.st_mode) | stat.S_IXUSR)
+        finally:
+            os.close(fd)
     return host
 
 
@@ -82,8 +94,8 @@ def _check_existing(path, expected):
         raise ValueError(_OCCUPIED) from None
 
 
-def register():
-    host = _host()
+def register(*, restore_executable=False):
+    host = _host(restore_executable=restore_executable)
     identifier = _extension_id()
     info = dict(
         name=NAME,
@@ -104,11 +116,12 @@ def register():
             os.link(staged, path)
         except FileExistsError:
             _check_existing(path, info)
-    print("Chrome 扩展目录", _extension_dir())
+    return path
 
 
 if __name__ == "__main__":
     try:
         register()
+        print("Chrome 扩展目录", _extension_dir())
     except (OSError, ValueError) as exc:
         raise SystemExit(str(exc)) from None

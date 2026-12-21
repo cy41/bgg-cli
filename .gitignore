@@ -2,6 +2,7 @@
 __pycache__/
 *.py[cod]
 .venv/
+node_modules/
 .ruff_cache/
 .pytest_cache/
 .DS_Store
@@ -13,6 +14,7 @@ __pycache__/
 output/
 *.log
 *.zip
+*.tgz
 
 # BGG_HOME 设在项目内时，避免提交游戏资料和本机状态
 games/

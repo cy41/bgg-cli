@@ -7,7 +7,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.parse import quote, urlencode
 
-from . import api, cards, gallery, images, library, public
+from . import api, cards, gallery, images, library, public, setup
 from .web import RELOAD_EXTENSION, SITE, browser, home, positive, reference, supports_background
 
 
@@ -16,11 +16,14 @@ def parser():
         prog="bgg", description="查桌游、归档附件、按页查规则。所有命令均可加 --json。"
     )
     p.add_argument("--json", action="store_true", help="输出 JSON，也适用于子命令后")
-    commands = p.add_subparsers(dest="cmd", required=True, metavar="命令")
+    p.add_argument("--version", action="store_true", help="显示当前安装版本")
+    commands = p.add_subparsers(dest="cmd", metavar="命令")
 
     def cmd(name, help_text):
         return commands.add_parser(name, help=help_text, description=help_text)
 
+    sub = cmd("setup", "注册 Chrome 本机通信或安装 Codex Skill")
+    sub.add_argument("component", choices=("chrome", "skill"), help="两项可单独安装")
     cmd("login", "重连 CLI 并在后台核对 Chrome 中的 BGG 会话")
     cmd("status", "检查 Chrome 中的 BGG 登录和 XML API 配置")
     cmd("logout", "断开 CLI 对 Chrome 的访问，保留浏览器里的登录")
@@ -175,6 +178,10 @@ def resource(args):
 
 def execute(args):
     action = args.cmd
+    if action == "version":
+        return {"version": setup.version()}
+    if action == "setup":
+        return setup.install(args.component)
     if action in ("status", "login", "logout"):
         status = browser(action)
         if status["session"] not in ("disconnected", "unavailable") and not supports_background(status):
@@ -256,7 +263,16 @@ def execute(args):
 
 
 def render(cmd, data):
-    if "session" in data:
+    if cmd == "version":
+        print("bgg", data["version"])
+    elif cmd == "setup":
+        if "extension" in data:
+            print("已注册 Chrome 本机通信。请在 chrome://extensions 加载以下目录，随后运行 bgg status。")
+            print(data["extension"])
+        else:
+            print("已安装 bgg-research。请在新的 Codex 对话中使用 $bgg-research。")
+            print(data["skill"])
+    elif "session" in data:
         labels = {
             "signed_in": "已登录",
             "guest": "请在 Chrome 中登录 https://boardgamegeek.com/login 再重试",
@@ -391,7 +407,14 @@ def main(argv=None):
     as_json = "--json" in argv
     if as_json:
         argv.remove("--json")
-    args = parser().parse_args(argv)
+    p = parser()
+    args = p.parse_args(argv)
+    if args.version:
+        if args.cmd:
+            p.error("--version 不能与其他命令一起使用。")
+        args.cmd = "version"
+    elif not args.cmd:
+        p.error("请选择命令，运行 bgg --help 查看帮助。")
     args.json = as_json
     try:
         data = execute(args)

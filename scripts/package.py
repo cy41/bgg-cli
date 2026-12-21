@@ -11,6 +11,11 @@ SKILL = Path("skills/bgg-research")
 SOURCE = (
     "AGENTS.md",
     "README.md",
+    "README.en.md",
+    "docs/reference.zh-CN.md",
+    "docs/reference.en.md",
+    "docs/images/*.svg",
+    "package.json",
     "CHECKS.md",
     "ruff.toml",
     ".gitignore",

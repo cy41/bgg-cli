@@ -1,0 +1,150 @@
+# BGG CLI reference
+
+[Installation and sign-in](../README.en.md) · [简体中文](reference.zh-CN.md) / English
+
+Run `bgg --help` for the command list or `bgg images --help` for a command’s options. These examples use the base game of [Grand Austria Hotel](https://boardgamegeek.com/boardgame/182874/grand-austria-hotel).
+
+| Resource | ID | Commands |
+| --- | --- | --- |
+| Game | `182874` | `game`, `components`, `rules`, `files`, `images` and local library commands |
+| [English rules](https://boardgamegeek.com/filepage/155409/official-english-rules) | `155409` | `file`, `get` |
+| [Staff and guest cards by number](https://boardgamegeek.com/filepage/223537/all-staff-and-guest-cards-sorted-by-number) | `223537` | `file`, `get` |
+| [Single image](https://boardgamegeek.com/image/3232424/grand-austria-hotel) | `3232424` | `images 182874 --image 3232424` |
+
+## Public game data
+
+```sh
+bgg search 'Grand Austria Hotel' --exact
+bgg game 182874 --via web
+bgg components 182874
+bgg rules 182874 --lang en --pages 3
+bgg files 182874 --page 2 --pages 2 --kind cards
+bgg files 182874 --match staff --pages 5
+bgg file 155409
+```
+
+- `search` and `game` use headless WebKit by default. If you set `BGG_TOKEN` for an [approved application](https://boardgamegeek.com/using_the_xml_api), they prefer XML API2. Use `--via web` or `--via api` to select a source. BGG attachment downloads use your Chrome session separately.
+- `--page` sets the first page. `--pages` sets how many consecutive pages to read, from 1 (default) to 5. The example above reads pages 2 and 3. If the JSON contains a nonempty `next`, continue from the page after `page`.
+- `rules` and `files` accept `--lang en`, `--lang zh` or a full language name from BGG. Title-based classification can miss files. Try `files --match` with part of the title. Available kinds are `rules`, `cards`, `aid`, `errata`, `pnp`, `image` and `other`.
+- Web queries rely on BGG’s English interface. Community component lists can mix editions or include both totals and individual counts. Check the rulebook for your edition before relying on materials, quantities or dimensions.
+
+## Sign-in and attachments
+
+```sh
+bgg status --json
+bgg get 155409 --game 182874 --kind rules --json
+bgg file 223537
+bgg get 223537 --game 182874 --index 1 --kind cards
+```
+
+`file` and `get` also accept a BGG file page URL. `--game` checks that the attachment belongs to the game. For multiple attachments, run `file` first and pass the desired `--index` starting at 1. Check the date and language. The first entry may be an older version.
+
+| `session` or hint from `bgg status --json` | What to do |
+| --- | --- |
+| `signed_in` | Check for `mode=background` and `extension_version` of at least `1.4.0`. BGG still controls access to each file |
+| `guest` | [Sign in to BGG](https://boardgamegeek.com/login) in the Chrome profile with the extension enabled |
+| `verification_required` | Check the site for a verification prompt. Complete any required steps and retry |
+| `unavailable` | Check that Chrome is running and the extension is loaded from the directory shown by `bgg setup chrome` |
+| `disconnected` | Run `bgg login` to restore web access for this library |
+| `hint` asks for a reload | Reload the updated extension at `chrome://extensions` and check again |
+
+`bgg logout` pauses this library’s access to BGG web pages and the Chrome session. `bgg login` restores access and checks your session. Both leave your Chrome sign-in intact.
+
+Only a live BGG attachment download needs a temporary inactive tab in an existing regular Chrome window. The extension closes it when finished. If you select it, move it to another window or navigate away, the extension stops and leaves the tab open. Pause requests if BGG denies access or rate-limits you. HTTP 403 alone does not establish that your session expired.
+
+### Network or cache
+
+`get` reuses a single matching copy after verifying its SHA-256 digest. Use `--refresh` to require a fresh download and report an error if it fails. Check the result with `--json`.
+
+| Fields | Meaning |
+| --- | --- |
+| `via=chrome-extension` and `cached=false` | Chrome downloaded the attachment. `duplicate=true` means the library already held identical content |
+| `via=cache` and `cached=true` | The CLI reused a local copy |
+| `via=webkit` or `via=xmlapi2` | The query used a public web page or XML API2 |
+| `via=https` | `fetch` downloaded a public file from a direct link |
+
+## Offline search and card lists
+
+```sh
+bgg list 182874 --kind rules
+bgg find 182874 'Guest cards' --source bd8876eaa18c --json
+bgg find 182874 'staff' --kind cards --ocr --limit 20
+```
+
+`--source` takes a unique SHA-256 prefix from `list`. The example refers to [the English rulebook used in the project checks](../CHECKS.md). Page 2 lists 56 guest cards. Substitute your local digest if you have a different copy.
+
+`find` keeps physical PDF page numbers and treats UTF-8 tables and text files as one page each. It returns 10 hits by default, up to 500 with `--limit`. `--ocr` uses Apple Vision locally for PDF pages without text and for PNG and JPEG images. OCR results have a separate cache. In scripts, inspect `skipped`, `truncated` and each hit’s `ocr` flag. Double-check numbers and icons.
+
+For local files, substitute your paths and card number column header.
+
+```sh
+bgg add 182874 ./guests.tsv --kind cards --edition 'Base game'
+bgg check-cards ./guests.tsv --column id --range 49 104 --json
+bgg add 182874 ./rules.pdf --kind rules --from-page 155409
+```
+
+`check-cards` reads UTF-8 CSV or TSV and flags missing, duplicate or out-of-range numbers and malformed rows. The range is inclusive, so 49 through 104 gives 56 numbers. Check card values and effects separately. `--from-page` records a source you supply manually.
+
+`fetch` accepts direct HTTPS links to public files. Check the edition on the [publisher’s page](https://www.lookout-spiele.de/en/games/grandaustriahotel.html).
+
+```sh
+bgg fetch 182874 'https://www.lookout-spiele.de/upload/en_grandaustriahotel.html_Rules_GrandAustriaHotel_EN.pdf' --kind rules --edition 'Lookout EN'
+```
+
+## Original images, resuming and categories
+
+| Task | Command |
+| --- | --- |
+| List images from the game overview | `bgg images 182874` |
+| List gallery page 2 | `bgg images 182874 --page 2` |
+| Select the first 10 matching titles across the gallery | `bgg images 182874 --all --match cards --limit 10` |
+| Download one original by image ID or image page URL | `bgg images 182874 --image 3232424` |
+| Download the overview images | `bgg images 182874 --download` |
+| Download the entire public gallery | `bgg images 182874 --all --download` |
+| Check the last batch offline | `bgg images 182874 --progress --json` |
+| Retry only images that failed verification or are missing | `bgg images 182874 --resume` |
+| Make contact sheets of unclassified images | `bgg images 182874 --review other` |
+| File two local images under boards | `bgg images 182874 --categorize 2649932,2649933 boards` |
+| Verify and rebuild the gallery offline | `bgg images 182874 --local --json` |
+
+- The CLI saves the original bytes only when the image page identifies an original. It checks the game, image ID, source domain, format and pixel dimensions. `--match` runs before `--limit`. Titles may be truncated and several photos may show the same card. Use the rulebook or a card list for counts.
+- A new batch replaces the saved selection for that game and archives images one at a time. Single downloads and offline operations preserve it. Inspect `plan`, `verified` and `missing` with `--progress`. Resuming uses the saved selection. Run `--all --download` again to include new submissions.
+- Initial categories come from titles and tags. `--review` without a category produces contact sheets of all images, up to 36 per page. `--categorize` requires verified local images. Categories are `cards`, `boards`, `components`, `play`, `box`, `aids`, `storage`, `extras` and `other`.
+- Batch JSON reports `selected`, newly `downloaded` and `cached` counts. `failed` lists errors. `remaining` counts only images the CLI has yet to attempt. Check `invalid` during offline verification.
+
+## Library and output
+
+The default directory is `~/.local/share/bgg-cli/games/182874/`. Set `BGG_HOME` to change the parent of `games/`. The library deduplicates files by SHA-256 within a game. `source.json` records provenance and archive time. Files can be up to 128 MiB each. Supported formats include PDF, images, ZIP, DOCX, XLSX, PPTX, CSV, TSV, Markdown and plain text. ZIP and Office files are stored without indexing.
+
+- `images/index.html` is the offline gallery. Filter by category, title, author or ID. Open a thumbnail, use the left and right arrow keys to navigate, and press Esc to close. Category folders contain separate copies, so allow space for both originals and copies.
+- In `images/manifest.json`, `images[].path` is relative to the gallery directory. `count` counts image IDs, `unique_count` counts distinct files by content and `duplicate_groups` lists duplicates. Each entry includes the source, dimensions, category, `sha256` and a manual review flag (`reviewed`). Author, tag and rights information may be missing.
+
+Galleries can include expansions and homemade pieces. Use images for design research and verify permission on the original post before distribution. See the [BGG website terms](https://boardgamegeek.com/terms) and [XML API terms of use](https://boardgamegeek.com/wiki/page/XML%20API%20Terms%20of%20Use).
+
+### Scripts and exit codes
+
+`--json` writes results to stdout. Runtime errors go to stderr. Scripts should check both the exit code and the result fields.
+
+| Exit code | Meaning |
+| --- | --- |
+| 0 | Completed. `status` also succeeds after an explicit disconnect, so inspect `session` |
+| 1 / 2 | Runtime error / argument error |
+| 3 | `check-cards` found numbering or row errors |
+| 4 | `find` skipped every candidate. For a searchable file with no matches, check `hits` |
+| 5 | `images` returned an incomplete gallery or download result |
+| 6 | `status` or `login` could not confirm sign-in. The status is still on stdout |
+| 130 | Interrupted by the user |
+
+## Build from source
+
+In the root of your Git checkout, sync changes to the CLI or extension into the bundled Skill before testing and packing. Tests use temporary directories and need no BGG account.
+
+```sh
+python3 -B scripts/package.py --sync-skill
+npm test
+npm pack
+```
+
+- The npm package includes the CLI, Chrome extension, and [Skill](../skills/bgg-research/SKILL.md). Installation leaves Chrome and Codex settings untouched. Follow the [setup instructions](../README.en.md) to enable each component.
+- For a standalone Skill, run `python3 -B scripts/package.py bgg-research.zip --skill`. To include the full source and tests, run `python3 -B scripts/package.py bgg-cli.zip`. Use new output filenames.
+- If you already use a source checkout or standalone Skill, run `bash scripts/install.sh` in its original directory to install the native host, CLI, and Skill together. Keep that directory in place and add `~/.local/bin` to `PATH`. Avoid registering a second installation for the same Chrome profile.

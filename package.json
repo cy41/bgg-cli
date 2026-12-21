@@ -1,0 +1,50 @@
+{
+  "name": "@cy41/bgg-cli",
+  "version": "1.4.0",
+  "description": "BoardGameGeek research for macOS: find rules, check card lists, and archive original images.",
+  "private": true,
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cy41/bgg-cli.git"
+  },
+  "os": ["darwin"],
+  "engines": {
+    "node": ">=18.17"
+  },
+  "bin": {
+    "bgg": "bgg"
+  },
+  "scripts": {
+    "test": "./scripts/check.sh"
+  },
+  "files": [
+    "bgg",
+    "bggcli/*.{py,swift,js}",
+    "bggcli/gallery.html",
+    "chrome/manifest.json",
+    "chrome/worker.js",
+    "chrome/filepage.js",
+    "scripts/bgg-native",
+    "scripts/register.py",
+    "scripts/verify_rules.py",
+    "scripts/verify_session.py",
+    "skills/bgg-research/SKILL.md",
+    "skills/bgg-research/agents/openai.yaml",
+    "skills/bgg-research/assets/chrome/manifest.json",
+    "skills/bgg-research/assets/chrome/worker.js",
+    "skills/bgg-research/assets/chrome/filepage.js",
+    "skills/bgg-research/scripts/bgg",
+    "skills/bgg-research/scripts/bgg-native",
+    "skills/bgg-research/scripts/install.sh",
+    "skills/bgg-research/scripts/register.py",
+    "skills/bgg-research/scripts/verify_rules.py",
+    "skills/bgg-research/scripts/verify_session.py",
+    "skills/bgg-research/scripts/bggcli/*.{py,swift,js}",
+    "skills/bgg-research/scripts/bggcli/gallery.html",
+    "README.en.md",
+    "CHECKS.md",
+    "docs/reference.*.md",
+    "docs/images/*.svg"
+  ]
+}

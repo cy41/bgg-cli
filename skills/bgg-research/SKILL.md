@@ -11,10 +11,10 @@ description: 用本机 bgg CLI 无窗口查询 BoardGameGeek，联网下载 BGG 
 
 ## 首次安装或升级
 
-- Skill 自带 [CLI](scripts/bgg)、[本机通信程序](scripts/bgg-native) 和 [Chrome 扩展](assets/chrome/manifest.json)。已有可用的 bgg 时沿用现有安装，避免重复注册或加载同 ID 的扩展。
-- 在新 Mac 上将独立包解压到 `~/.codex/skills/`，保留 `bgg-research` 目录。需要 Python 3.9+ 与 Apple 命令行工具。在 Skill 目录运行[安装脚本](scripts/install.sh) `bash scripts/install.sh`，会设置 CLI 入口并注册本机通信程序。若路径已占用，先找已有安装，勿覆盖。
-- 首次下载 BGG 附件前，在已登录 BGG 的 Chrome 116+ 个人资料中进入 `chrome://extensions`，开启「开发者模式」，点「加载已解压的扩展程序」。选择安装时显示的目录，独立包为本 Skill 的 `assets/chrome`，完整项目为项目下的 `chrome`。只在一个个人资料中加载一份。
-- 升级时沿用原安装目录。先运行 `bgg status --json` 核对实际版本，尚未生效时在 `chrome://extensions` 重新加载原扩展。用户已明确授权加载或重载时直接执行，随后复查状态。日常使用无需常驻网页或逐个确认附件。
+- 先用 `bgg --version` 确认已有 CLI。安装来源选一种，沿用原目录升级，避免重复注册。公开查询和图册不需要安装 Chrome 扩展。
+- **npm 安装**。有仓库读取权限时用 `npm install -g git+https://github.com/cy41/bgg-cli.git`，再用 `bgg setup skill` 链接本 Skill。如需附件，在同一安装下执行 `bgg setup chrome` 注册本机通信程序并获取扩展路径。npm 安装无需再跑独立包安装脚本。遇到已有安装路径冲突时保留原配置。
+- **独立包安装**。包内包含 [CLI](scripts/bgg)、[本机通信程序](scripts/bgg-native) 和 [扩展](assets/chrome/manifest.json)。在 macOS 上安装 Python 3.9+ 和 Apple 命令行工具，将独立包解压到 `~/.codex/skills/`，在 `bgg-research` 目录运行 [安装脚本](scripts/install.sh) `bash scripts/install.sh`。
+- 首次下载附件时，在 Chrome 116+ 的普通窗口进入 `chrome://extensions`，打开「开发者模式」，选择「加载已解压的扩展程序」，选取安装时显示的扩展目录。在同一 Chrome 个人资料中登录 BGG。一个个人资料加载一份即可。用 `bgg status --json` 核对登录和实际版本。升级扩展后若版本未生效，重新加载原扩展并复查。日常下载无需常驻标签或逐份确认。
 
 ## 先确定要查的对象
 
