@@ -1,6 +1,6 @@
 ![BGG CLI — 在终端查阅 BoardGameGeek](docs/images/banner.svg)
 
-[![npm v1.5.1 · macOS · Chrome 116+ · MIT](docs/images/badges.svg)](https://www.npmjs.com/package/@cy41/bgg-cli)
+[![npm v1.6.0 · macOS · Chrome 116+ · MIT](docs/images/badges.svg)](https://www.npmjs.com/package/@cy41/bgg-cli)
 
 [English](README.md) · **简体中文** · [命令参考](docs/reference.zh-CN.md) · [更新日志](CHANGELOG.md)
 
@@ -14,7 +14,7 @@ bgg --version
 bgg search 'Grand Austria Hotel' --exact
 ```
 
-需要 macOS、Node.js 18.17+ 和 npm、Python 3.9+ 及 Apple 命令行工具（缺少时运行 `xcode-select --install`）。请使用当前用户可写的 npm 全局目录。安装包内含 Chrome 扩展和 Codex Skill，可按需启用。
+需要 macOS、Node.js 18.17+ 和 npm、Python 3.9+ 及 Apple 命令行工具（缺少时运行 `xcode-select --install`）。请使用当前用户可写的 npm 全局目录。安装包内含 Chrome 扩展和 [AI Skill](#在-ai-助手中使用)，可按需启用。
 
 ### 切换界面语言
 
@@ -72,15 +72,28 @@ bgg find 182874 'Guest cards' --kind rules
 
 规则书第 2 页列出 **56 张客人牌**，卡表编号为 49 到 104。返回 `cached: true` 表示已复用校验通过的本地文件，加 `--refresh` 强制联网下载。
 
-## 在 Codex 中使用
+## 在 AI 助手中使用
+
+按需把同一份 `bgg-research` Skill 链接到 Mac 上的一个或多个助手。例如同时启用 Claude Code 和 Gemini CLI，再查看各助手的安装状态。
 
 ```sh
-bgg setup skill
+bgg setup skill claude gemini
+bgg setup skill --list
 ```
 
-命令将 Skill 链接到 `$CODEX_HOME/skills/`，默认是 `~/.codex/skills/`。新开一个 Codex 对话，试试这条指令。
+| 助手 | 安装 | 使用或检查 |
+| --- | --- | --- |
+| Claude Code | `bgg setup skill claude` | 输入 `/bgg-research` 和问题 |
+| Gemini CLI | `bgg setup skill gemini` | 运行 `/skills reload`，再直接提问 |
+| Codex | `bgg setup skill` | 在新对话中使用 `$bgg-research` |
+| GitHub Copilot | `bgg setup skill copilot` | 在终端运行 `copilot skill list` |
+| Cursor | `bgg setup skill cursor` | 在斜杠菜单中查找 `bgg-research` |
+| OpenCode | `bgg setup skill opencode` | 在对话中指定使用 `bgg-research` |
+| Antigravity | `bgg setup skill antigravity` | 在对话中指定使用 `bgg-research` |
 
-> 用 $bgg-research 核对《奥地利大饭店》基础版有多少张客人牌。注明规则书页码，与按号卡表交叉核对。把卡牌、版图、配件原图分类归档，给我离线图册路径。
+> 用 bgg-research 核对《奥地利大饭店》基础版有多少张客人牌。注明规则书页码，与按号卡表交叉核对。
+
+助手需要能在本机运行终端命令。各助手共用同一资料库和 Chrome 连接。要为全部受支持的助手安装，用 `bgg setup skill --all`。详见[安装路径与排查](docs/reference.zh-CN.md#助手-skill)。
 
 ## 帮助与更新
 

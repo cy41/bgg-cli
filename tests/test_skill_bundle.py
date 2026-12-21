@@ -8,7 +8,7 @@ import subprocess
 import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest import TestCase
+from unittest import TestCase, skipUnless
 from zipfile import ZipFile
 
 _ROOT = Path(__file__).resolve().parents[1]
@@ -95,6 +95,19 @@ class SkillBundleTests(TestCase):
             for source in (_ROOT / "bggcli").iterdir():
                 if source.suffix in {".py", ".swift", ".html", ".js"}:
                     self.assertIn("bgg-research/scripts/bggcli/" + source.name, names)
+
+    @skipUnless(sys.platform == "darwin", "macOS Skill")
+    def test_unpacked_skill_can_target_other_agents_without_installing_codex_or_chrome(self):
+        with ZipFile(self.package("portable.zip", "--skill")) as archive:
+            archive.extractall(self.root)
+        source = self.root / "bgg-research"
+        command = (sys.executable, "-B", source / "scripts/bgg", "setup", "skill", "claude", "gemini")
+        result = json.loads(self.invoke(*command, "--json"))
+        self.assertEqual([r["agent"] for r in result["skills"]], ["claude", "gemini"])
+        for row in result["skills"]:
+            self.assertEqual(Path(row["path"]).resolve(), source)
+        self.assertFalse(self.skills.exists())
+        self.assertFalse((self.home / "Library").exists())
 
     def test_repack_does_not_include_generated_or_private_files(self):
         with ZipFile(self.package("source.zip")) as full:

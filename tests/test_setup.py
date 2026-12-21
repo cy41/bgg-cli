@@ -146,3 +146,106 @@ class SetupTests(TestCase):
         self.assertEqual(
             json.loads(self.manifest.read_text())["path"], str(self.destination / "scripts/bgg-native")
         )
+
+    def test_skill_list_only_describes_entries_and_never_writes(self):
+        before = set(self.home.rglob("*"))
+        results = self.call("setup", "skill", "--list")["skills"]
+        self.assertEqual(
+            {entry["agent"] for entry in results},
+            {"codex", "claude", "gemini", "copilot", "cursor", "opencode", "antigravity"},
+        )
+        self.assertEqual({entry["status"] for entry in results}, {"missing"})
+        for agent in ("gemini", "claude"):
+            self.assertIn(agent, self.call("setup", "skill", agent, "--list", text=True))
+        self.assertIn("未安装", self.call("setup", "skill", "--list", text=True))
+        english = self.call("setup", "skill", "--list", "--locale", "en", text=True)
+        self.assertIn("not installed", english)
+        self.assertEqual(set(self.home.rglob("*")), before)
+
+    def test_skills_select_multiple_agents_with_custom_paths_and_one_source(self):
+        profiles = self.home / "other profiles"
+        self.env.update(
+            CLAUDE_CONFIG_DIR=str(profiles / "claude"),
+            GEMINI_CLI_HOME=str(profiles / "google"),
+            COPILOT_HOME=str(profiles / "github"),
+            XDG_CONFIG_HOME=str(profiles / "xdg"),
+        )
+        expected = {
+            "claude": "claude",
+            "gemini": "google/.gemini",
+            "copilot": "github",
+            "opencode": "xdg/opencode",
+        }
+        args = ("setup", "skill", *expected, "gemini")
+        rows = self.call(*args)["skills"]
+        self.assertEqual([e["agent"] for e in rows], list(expected))
+        self.assertEqual(rows, self.call(*args)["skills"])
+        for row in rows:
+            target = profiles / expected[row["agent"]] / "skills/bgg-research"
+            self.assertEqual(Path(row["path"]), target)
+            self.assertEqual(row["status"], "installed")
+            self.assertEqual(target.resolve(), self.skill)
+        self.assertFalse(self.manifest.exists())
+        self.assertFalse(self.destination.exists())
+        self.assertFalse((self.home / ".gemini").exists())
+
+    def test_all_skills_resolve_and_reuse_opencode_compatibility_path(self):
+        args = ("setup", "skill")
+        result = self.call(*args, "--all")
+        self.assertEqual(self.call(*args, "--list"), result)
+        self.assertEqual(self.call(*args, "--all"), result)
+        paths = {e["agent"]: Path(e["path"]) for e in result["skills"]}
+        self.assertEqual(paths["codex"], self.destination)
+        self.assertEqual(paths["gemini"], self.home / ".gemini/skills/bgg-research")
+        self.assertEqual(paths["cursor"], self.home / ".cursor/skills/bgg-research")
+        self.assertEqual(paths["antigravity"], self.home / ".gemini/config/skills/bgg-research")
+        self.assertEqual(paths["copilot"], self.home / ".copilot/skills/bgg-research")
+        self.assertEqual(paths["claude"], self.home / ".claude/skills/bgg-research")
+        self.assertEqual(paths["opencode"], paths["claude"])
+        self.assertFalse((self.home / ".config/opencode/skills/bgg-research").exists())
+        self.assertTrue(all(p.resolve() == self.skill for p in paths.values()))
+        self.assertFalse(self.manifest.exists())
+        self.env["OPENCODE_DISABLE_CLAUDE_CODE_SKILLS"] = "1"
+        own = self.call(*args, "opencode")["skills"][0]
+        self.assertEqual(Path(own["path"]), self.home / ".config/opencode/skills/bgg-research")
+
+    def test_same_shared_gemini_skill_is_reused_and_foreign_shadow_blocks_install(self):
+        shared = self.home / ".agents/skills/bgg-research"
+        shared.parent.mkdir(parents=True)
+        shared.symlink_to(self.skill)
+        args = ("setup", "skill", "gemini")
+        self.assertEqual(self.call(*args)["skills"][0]["path"], str(shared))
+        self.assertFalse((self.home / ".gemini").exists())
+        shared.unlink()
+        shared.symlink_to("foreign")
+        self.assertEqual(self.call(*args, "--list")["skills"][0]["status"], "conflict")
+        self.assertIn(str(shared), self.call(*args, "claude", code=1)["error"])
+        self.assertEqual(os.readlink(shared), "foreign")
+        self.assertFalse((self.home / ".claude").exists())
+
+    def test_conflict_and_failed_write_leave_other_links_untouched(self):
+        args = ("setup", "skill")
+        self.assertEqual(self.call(*args), {"skill": str(self.destination)})
+        conflict = self.home / ".gemini/skills/bgg-research"
+        conflict.mkdir(parents=True)
+        (conflict / "SKILL.md").write_text("keep me")
+        self.assertIn(str(conflict), self.call(*args, "--all", code=1)["error"])
+        self.assertFalse((self.home / ".claude").exists())
+        self.assertEqual((conflict / "SKILL.md").read_text(), "keep me")
+        (self.home / ".cursor").write_text("occupied parent")
+        self.call(*args, "codex", "claude", "cursor", code=1)
+        self.assertFalse((self.home / ".claude/skills/bgg-research").is_symlink())
+        self.assertEqual(self.destination.resolve(), self.skill)
+
+    def test_skill_invalid_options_do_not_modify_profiles(self):
+        for args in (
+            ("skill", "claude", "../foo"),
+            ("skill", "--all", "claude"),
+            ("skill", "--list", "--all"),
+            ("chrome", "gemini"),
+            ("chrome", "--list"),
+        ):
+            self.call("setup", *args, code=2, text=True)
+        self.assertFalse((self.home / ".claude").exists())
+        self.assertFalse(self.manifest.exists())
+        self.assertFalse(self.destination.exists())

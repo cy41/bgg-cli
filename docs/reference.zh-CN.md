@@ -27,6 +27,34 @@ CLI 默认使用英文，不跟随系统语言。运行 `bgg language --json` �
 
 `bgg --locale zh rules 182874 --lang en` 用中文界面查英文规则。原始标题、文件内容、路径、JSON 字段名和状态码保持不变。`error`、`hint` 和 `reason` 等提示文字跟随界面语言，脚本请判断结构化字段和退出码。
 
+## 助手 Skill
+
+```sh
+bgg setup skill --list --json
+bgg setup skill claude gemini
+bgg setup skill claude gemini --list
+```
+
+第一条命令只查看所有安装路径。第二条把随包的 Skill 链接到指定助手的个人目录。第三条只检查选中的助手。无参数的 `bgg setup skill` 仍安装到 Codex，JSON 保留 `skill` 字段。指定助手、使用 `--list` 或 `--all` 时返回 `skills` 数组，每项包含 `agent`、`path` 和 `status`。
+
+| 客户端 | 名称 | `bgg-research/` 的默认上级目录 | 可选环境变量 |
+| --- | --- | --- | --- |
+| [Codex](https://developers.openai.com/codex/skills) | `codex` | `~/.codex/skills/` | `CODEX_HOME` |
+| [Claude Code](https://code.claude.com/docs/en/skills) | `claude` | `~/.claude/skills/` | `CLAUDE_CONFIG_DIR` |
+| [Gemini CLI](https://geminicli.com/docs/cli/skills/) | `gemini` | `~/.gemini/skills/` | `GEMINI_CLI_HOME` |
+| [GitHub Copilot](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-skills) | `copilot` | `~/.copilot/skills/` | `COPILOT_HOME` |
+| [Cursor](https://cursor.com/docs/context/skills) | `cursor` | `~/.cursor/skills/` | — |
+| [OpenCode](https://opencode.ai/docs/skills/) | `opencode` | `~/.config/opencode/skills/` | `XDG_CONFIG_HOME` |
+| [Antigravity](https://antigravity.google/docs/skills/) | `antigravity` | `~/.gemini/config/skills/` | — |
+
+`GEMINI_CLI_HOME` 指向 `.gemini/` 的上级目录，`XDG_CONFIG_HOME` 指向 `opencode/` 的上级目录。安装时与启动助手时请使用相同的环境变量。
+
+- `installed` 表示路径已指向当前安装包。新开会话刷新列表。可在 Claude Code 里用 `/skills`，或在终端运行 `gemini skills list`、`copilot skill list`、`opencode debug skill`。客户端设置和项目内的同名 Skill 也会影响实际加载结果。
+- `missing` 表示尚未链接，可按上表指定助手。`--all` 也会给未安装的客户端创建目录。兼容的助手会复用已有的 `~/.agents/skills/bgg-research` 链接。OpenCode 默认可复用 Claude Code 的入口。
+- `conflict` 表示路径已有其他文件、目录或链接。先确认原安装的来源。CLI 会在写入前检查所选路径，保留已有安装。
+
+能在本机运行命令的助手可以在 Skill 目录使用 `python3 -B scripts/bgg --version`。独立 ZIP 用户可解压到固定位置，在 `bgg-research/` 中执行 `python3 -B scripts/bgg setup skill claude gemini`，无需启用 Codex 或 Chrome。纯网页聊天和远程终端无法直接使用这台 Mac 上的 Chrome 连接。
+
 ## 查询公开资料
 
 ```sh
@@ -162,6 +190,6 @@ npm run pack:public
 ```
 
 - `npm run pack:public` 在 `output/release/` 中生成 `.tgz` 安装包。
-- npm 包内含 CLI、Chrome 扩展和 [Skill](../skills/bgg-research/SKILL.md)。安装包本身不会注册扩展或写入 Codex 目录。请按[首次配置](../README.zh-CN.md)分别启用。
+- npm 包内含 CLI、Chrome 扩展和 [Skill](../skills/bgg-research/SKILL.md)。安装包本身不会注册扩展或写入助手目录。请按[首次配置](../README.zh-CN.md)分别启用。
 - 如需独立分发，用 `python3 -B scripts/package.py bgg-research.zip --skill` 生成独立 Skill，用 `python3 -B scripts/package.py bgg-cli.zip` 生成含测试的源码包。请指定新的输出文件名。
-- 已使用源码或独立 Skill 安装时，在原目录运行 `bash scripts/install.sh` 可一起安装本机通信程序、CLI 和 Skill。保留这个目录，将 `~/.local/bin` 加入 `PATH`。不要再为同一 Chrome 个人资料注册另一份安装。
+- 已使用源码或独立 Skill 安装时，在原目录运行 `bash scripts/install.sh` 可一起安装本机通信程序、CLI 和 Codex Skill。保留这个目录，将 `~/.local/bin` 加入 `PATH`。不要再为同一 Chrome 个人资料注册另一份安装。

@@ -2,6 +2,14 @@
 
 The [MIT license](LICENSE) covers BGG CLI and its documentation. Downloaded rulebooks, images, and community contributions remain subject to their owners’ terms.
 
+## 1.6.0
+
+### Added
+
+- Install the bundled `bgg-research` Skill for Claude Code, Gemini CLI, GitHub Copilot, Cursor, OpenCode and Antigravity. Running `bgg setup skill` without a name still sets up Codex.
+- Select multiple assistants in one command, inspect paths with `--list` or explicitly link every supported assistant with `--all`. Existing installations are preserved.
+- Use the bundled CLI directly from the Skill directory when the assistant cannot find `bgg` on its PATH.
+
 ## 1.5.1
 
 ### Fixed

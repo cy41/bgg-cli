@@ -27,6 +27,34 @@ Precedence is `--locale`, then `BGG_LOCALE`, then the saved preference in `$BGG_
 
 `bgg --locale zh rules 182874 --lang en` shows Chinese labels while looking for English rules. Switching languages preserves original titles, file contents, paths, JSON keys and status codes. Human-readable messages such as `error`, `hint` and `reason` follow the CLI language. Use structured fields and exit codes in scripts.
 
+## Agent Skills
+
+```sh
+bgg setup skill --list --json
+bgg setup skill claude gemini
+bgg setup skill claude gemini --list
+```
+
+The first command checks all paths without changing them. The second links the bundled Skill to the selected personal directories. The third checks just those entries. With no arguments, `bgg setup skill` still targets Codex and returns `skill` in JSON. Named targets, `--list` and `--all` return a `skills` array with `agent`, `path` and `status`.
+
+| Client | Name | Default parent of `bgg-research/` | Override |
+| --- | --- | --- | --- |
+| [Codex](https://developers.openai.com/codex/skills) | `codex` | `~/.codex/skills/` | `CODEX_HOME` |
+| [Claude Code](https://code.claude.com/docs/en/skills) | `claude` | `~/.claude/skills/` | `CLAUDE_CONFIG_DIR` |
+| [Gemini CLI](https://geminicli.com/docs/cli/skills/) | `gemini` | `~/.gemini/skills/` | `GEMINI_CLI_HOME` |
+| [GitHub Copilot](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-skills) | `copilot` | `~/.copilot/skills/` | `COPILOT_HOME` |
+| [Cursor](https://cursor.com/docs/context/skills) | `cursor` | `~/.cursor/skills/` | — |
+| [OpenCode](https://opencode.ai/docs/skills/) | `opencode` | `~/.config/opencode/skills/` | `XDG_CONFIG_HOME` |
+| [Antigravity](https://antigravity.google/docs/skills/) | `antigravity` | `~/.gemini/config/skills/` | — |
+
+`GEMINI_CLI_HOME` is the parent of `.gemini/`. `XDG_CONFIG_HOME` is the parent of `opencode/`. Use the same profile variables when running the installer and the assistant.
+
+- `installed` means the entry points to this bundle. Start a new session to refresh discovery. Check `/skills` in Claude Code, `gemini skills list`, `copilot skill list` or `opencode debug skill` in a terminal. Agent settings and workspace skills can affect what the client actually loads.
+- `missing` means there is no entry. Use the names above. `--all` creates paths even for clients you have not installed. Compatible clients can reuse an existing `~/.agents/skills/bgg-research` link. OpenCode can reuse Claude Code’s entry when that discovery option is enabled.
+- `conflict` means another file, directory or link occupies the path. Check which installation owns it. The CLI checks all selected destinations before linking and leaves unrelated entries intact.
+
+A client with local shell access can run the CLI from the Skill directory using `python3 -B scripts/bgg --version`. For a standalone ZIP, extract it to a permanent folder and run `python3 -B scripts/bgg setup skill claude gemini` inside `bgg-research/`. This requires no Codex or Chrome setup. Browser-only chats and remote shells cannot use the Mac’s Chrome connection directly.
+
 ## Public game data
 
 ```sh
@@ -162,6 +190,6 @@ npm run pack:public
 ```
 
 - `npm run pack:public` writes a `.tgz` archive to `output/release/`.
-- The npm package includes the CLI, Chrome extension, and [Skill](../skills/bgg-research/SKILL.md). Installation leaves Chrome and Codex settings untouched. Follow the [setup instructions](../README.md) to enable each component.
+- The npm package includes the CLI, Chrome extension, and [Skill](../skills/bgg-research/SKILL.md). Installation leaves Chrome and assistant settings untouched. Follow the [setup instructions](../README.md) to enable each component.
 - For a standalone Skill, run `python3 -B scripts/package.py bgg-research.zip --skill`. To include the full source and tests, run `python3 -B scripts/package.py bgg-cli.zip`. Use new output filenames.
-- If you already use a source checkout or standalone Skill, run `bash scripts/install.sh` in its original directory to install the native host, CLI, and Skill together. Keep that directory in place and add `~/.local/bin` to `PATH`. Avoid registering a second installation for the same Chrome profile.
+- If you already use a source checkout or standalone Skill, run `bash scripts/install.sh` in its original directory to install the native host, CLI, and Codex Skill together. Keep that directory in place and add `~/.local/bin` to `PATH`. Avoid registering a second installation for the same Chrome profile.

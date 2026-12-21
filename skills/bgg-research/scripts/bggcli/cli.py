@@ -55,14 +55,38 @@ def parser():
     sub = cmd(
         "setup",
         tr(
-            "Register the Chrome native host or install the Codex Skill",
-            "注册 Chrome 本机通信或安装 Codex Skill",
+            "Register the Chrome native host or install the bgg-research Skill",
+            "注册 Chrome 本机通信或安装 bgg-research Skill",
         ),
     )
-    sub.add_argument(
-        "component",
-        choices=("chrome", "skill"),
-        help=tr("Set up either component independently", "两项可单独安装"),
+    components = sub.add_subparsers(dest="component", required=True, metavar="{chrome,skill}")
+    components.add_parser("chrome", help=tr("Register the Chrome native host", "注册 Chrome 本机通信"))
+    skills = components.add_parser(
+        "skill",
+        help=tr("Link the Skill for local AI assistants", "为本机 AI 助手链接 Skill"),
+        description=tr(
+            "Choose one or more assistants. Example: bgg setup skill claude gemini",
+            "可选择一个或多个助手。例如 bgg setup skill claude gemini",
+        ),
+    )
+    skills.add_argument(
+        "agents",
+        nargs="*",
+        metavar=tr("AGENT", "助手"),
+        help=tr("Default: codex. Choices: ", "默认 codex。可选 ") + ", ".join(setup.AGENTS),
+    )
+    modes = skills.add_mutually_exclusive_group()
+    modes.add_argument(
+        "--list",
+        action="store_true",
+        dest="list_only",
+        help=tr("Check Skill paths without writing files", "只查看 Skill 路径和状态，不写入文件"),
+    )
+    modes.add_argument(
+        "--all",
+        action="store_true",
+        dest="all_agents",
+        help=tr("Install for every supported assistant", "为所有支持的助手安装"),
     )
     cmd(
         "login",
@@ -419,7 +443,11 @@ def execute(args):
     if action == "version":
         return {"version": setup.version()}
     if action == "setup":
-        return setup.install(args.component)
+        if args.component == "chrome":
+            return setup.install("chrome")
+        return setup.install(
+            "skill", agents=args.agents, list_only=args.list_only, all_agents=args.all_agents
+        )
     if action in ("status", "login", "logout"):
         status = browser(action)
         if status["session"] not in ("disconnected", "unavailable") and not supports_background(status):
@@ -525,6 +553,14 @@ def render(cmd, data):
                 )
             )
             print(data["extension"])
+        elif "skills" in data:
+            labels = {
+                "installed": tr("installed", "已安装"),
+                "missing": tr("not installed", "未安装"),
+                "conflict": tr("path in use", "路径已被占用"),
+            }
+            for entry in data["skills"]:
+                print(setup.AGENTS[entry["agent"]][0], "·", labels[entry["status"]], "·", entry["path"])
         else:
             print(
                 tr(
@@ -746,6 +782,15 @@ def main(argv=None):
 def _run(command, options):
     p = parser()
     args = p.parse_args(command)
+    if args.cmd == "setup" and args.component == "skill":
+        if args.agents and args.all_agents:
+            p.error(tr("Use --all without assistant names.", "使用 --all 时无需指定助手名。"))
+        for agent in args.agents:
+            if agent not in setup.AGENTS:
+                p.error(
+                    tr(f"Unknown assistant {agent}. Choose from ", f"未知助手 {agent}。可选 ")
+                    + ", ".join(setup.AGENTS)
+                )
     if args.version:
         if args.cmd:
             p.error(tr("Use --version on its own.", "--version 不能与其他命令一起使用。"))

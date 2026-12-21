@@ -79,6 +79,8 @@ class NpmTests(TestCase):
         self.assertIn("## 快速开始", readme)
         self.assertEqual(readme.count("npm install -g " + _NAME), 2)
         for command in (
+            "bgg setup skill claude gemini",
+            "bgg setup skill --list",
             "bgg language zh",
             "bgg language en",
             "bgg language reset",
@@ -198,6 +200,18 @@ class NpmTests(TestCase):
         self.assertIn("English", self.invoke(cli, "--locale", "en", "language"))
         self.assertIn("English", self.invoke(cli, "language", "reset"))
         self.assertEqual(json.loads(self.invoke(cli, "list", "182874", "--json")), {"items": []})
+        self.assertFalse(manifest.exists())
+        self.assertFalse(skill.exists())
+
+        hosts = json.loads(self.invoke(cli, "setup", "skill", "claude", "gemini", "--json"))
+        for row in hosts["skills"]:
+            target = self.home / ("." + row["agent"]) / "skills/bgg-research"
+            self.assertEqual(target, Path(row["path"]))
+            self.assertEqual(target.resolve(), package / "skills/bgg-research")
+            self.assertIn("name: bgg-research", (target / "SKILL.md").read_text())
+            self.assertIn(
+                packed["version"], self.invoke(sys.executable, target / "scripts/bgg", "--version")
+            )
         self.assertFalse(manifest.exists())
         self.assertFalse(skill.exists())
 

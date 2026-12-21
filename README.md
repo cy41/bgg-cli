@@ -1,6 +1,6 @@
 ![BGG CLI — BoardGameGeek in your terminal](docs/images/banner.svg)
 
-[![npm v1.5.1 · macOS · Chrome 116+ · MIT](docs/images/badges.svg)](https://www.npmjs.com/package/@cy41/bgg-cli)
+[![npm v1.6.0 · macOS · Chrome 116+ · MIT](docs/images/badges.svg)](https://www.npmjs.com/package/@cy41/bgg-cli)
 
 **English** · [简体中文](README.zh-CN.md) · [Commands](docs/reference.en.md) · [Changelog](CHANGELOG.md)
 
@@ -14,7 +14,7 @@ bgg --version
 bgg search 'Grand Austria Hotel' --exact
 ```
 
-Requires macOS, Node.js 18.17+ with npm, Python 3.9+, and Apple Command Line Tools (`xcode-select --install`). Use a writable npm prefix. The Chrome extension and Codex Skill are bundled and optional.
+Requires macOS, Node.js 18.17+ with npm, Python 3.9+, and Apple Command Line Tools (`xcode-select --install`). Use a writable npm prefix. The optional Chrome extension and [AI Skill](#ai-assistants) are included.
 
 ### CLI language
 
@@ -72,15 +72,28 @@ bgg find 182874 'Guest cards' --kind rules
 
 **56 guest cards** appear on page 2 of the rulebook. The card list numbers them 49–104. A result of `cached: true` means the local copy passed verification. Use `--refresh` to download again.
 
-## Use with Codex
+## AI assistants
+
+Link the same `bgg-research` Skill to one or more local assistants on your Mac. Choose the names you use.
 
 ```sh
-bgg setup skill
+bgg setup skill claude gemini
+bgg setup skill --list
 ```
 
-This links the Skill under `$CODEX_HOME/skills/` (default `~/.codex/skills/`). Start a new Codex chat and try this prompt.
+| Assistant | Install | Try it |
+| --- | --- | --- |
+| Claude Code | `bgg setup skill claude` | Type `/bgg-research` with your question |
+| Gemini CLI | `bgg setup skill gemini` | Run `/skills reload`, then ask about a game |
+| Codex | `bgg setup skill` | Start a new chat with `$bgg-research` |
+| GitHub Copilot | `bgg setup skill copilot` | Check `copilot skill list` in a terminal |
+| Cursor | `bgg setup skill cursor` | Find `bgg-research` in the slash menu |
+| OpenCode | `bgg setup skill opencode` | Ask to use `bgg-research` |
+| Antigravity | `bgg setup skill antigravity` | Ask to use `bgg-research` |
 
-> Use $bgg-research to check the guest card count in Grand Austria Hotel. Cite the rulebook page and compare it with the numbered card list. Group the original images by component and give me the offline gallery path.
+> Use bgg-research to check how many guest cards are in Grand Austria Hotel. Cite the rulebook page and compare the count with the numbered card list.
+
+The assistant needs local shell access. All assistants use the same library and Chrome connection. For every supported assistant, use `bgg setup skill --all`. See [paths and troubleshooting](docs/reference.en.md#agent-skills).
 
 ## Help and updates
 
