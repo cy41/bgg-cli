@@ -1,0 +1,22 @@
+# 本机环境与缓存
+__pycache__/
+*.py[cod]
+.venv/
+.ruff_cache/
+.pytest_cache/
+.DS_Store
+.env
+.env.*
+!.env.example
+
+# 构建、打包与测试输出
+output/
+*.log
+*.zip
+
+# BGG_HOME 设在项目内时，避免提交游戏资料和本机状态
+games/
+.browser.lock
+.disconnected
+bridge.sock
+bridge.lock

@@ -1,0 +1,15 @@
+#!/usr/bin/python3
+import os
+import sys
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE if (HERE / "bggcli").is_dir() else HERE.parent))
+
+from bggcli.native import serve  # noqa: E402
+
+
+if __name__ == "__main__":
+    os.umask(0o077)
+    sys.exit(serve())

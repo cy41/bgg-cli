@@ -1,0 +1,4 @@
+interface:
+  display_name: "BGG 桌游资料库"
+  short_description: "查桌游规则与组件，用临时后台标签下载附件，分类归档原图"
+  default_prompt: "用 $bgg-research 全程通过 CLI 在后台核对这款游戏的规则和组件，用临时后台标签页复用 Chrome 登录状态下载附件，保持当前窗口和标签焦点，分类归档原图。给出来源和离线图册，区分实际下载、缓存命中和授权受阻。"
