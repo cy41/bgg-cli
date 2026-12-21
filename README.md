@@ -1,6 +1,6 @@
 ![BGG CLI — BoardGameGeek in your terminal](docs/images/banner.svg)
 
-[![npm v1.4.1 · macOS · Chrome 116+ · MIT](docs/images/badges.svg)](https://www.npmjs.com/package/@cy41/bgg-cli)
+[![npm v1.5.0 · macOS · Chrome 116+ · MIT](docs/images/badges.svg)](https://www.npmjs.com/package/@cy41/bgg-cli)
 
 **English** · [简体中文](README.zh-CN.md) · [Commands](docs/reference.en.md) · [Changelog](CHANGELOG.md)
 
@@ -15,6 +15,17 @@ bgg search 'Grand Austria Hotel' --exact
 ```
 
 Requires macOS, Node.js 18.17+ with npm, Python 3.9+, and Apple Command Line Tools (`xcode-select --install`). Use a writable npm prefix. The Chrome extension and Codex Skill are bundled and optional.
+
+### CLI language
+
+English is the default. Run `bgg language zh` to save Simplified Chinese for this library, `bgg language en` to switch back, or `bgg language` to see which setting is active.
+
+```sh
+bgg --locale zh --help
+bgg --locale zh rules 182874 --lang en
+```
+
+`--locale` changes the interface for one command. `--lang` filters the language of the files on BGG. See [language settings](docs/reference.en.md#cli-language) for environment variables and reset.
 
 ## Explore Grand Austria Hotel
 
@@ -73,7 +84,7 @@ This links the Skill under `$CODEX_HOME/skills/` (default `~/.codex/skills/`). S
 
 ## Help and updates
 
-- Run `bgg --help` for commands or add `--json` for structured output. The CLI currently displays messages in Chinese. Offline guides are in `$(npm root -g)/@cy41/bgg-cli/docs/`.
+- Run `bgg --help` for commands or add `--json` for structured output. Offline guides are in `$(npm root -g)/@cy41/bgg-cli/docs/`.
 - To update, rerun the install command with the same npm prefix. Reload the extension at `chrome://extensions` if it changed. Keep an existing source or standalone Skill installation in its original directory.
 
 ## License

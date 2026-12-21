@@ -13,6 +13,7 @@ from string import Template
 from urllib.parse import quote, urlsplit
 
 from . import library
+from .i18n import tr
 from .web import positive
 
 CATEGORIES = {
@@ -71,7 +72,7 @@ def _classify_metadata(metadata):
 
 def _category(value):
     if value not in CATEGORIES:
-        raise ValueError("未知图片分类。")
+        raise ValueError(tr("Unknown image category.", "未知图片分类。"))
     return value
 
 
@@ -102,18 +103,27 @@ def _metadata(image):
                 raise ValueError
             result["tags"] = tags
     except (KeyError, TypeError, ValueError):
-        raise ValueError("原图资料无效，请检查图片编号、尺寸和 BGG 详情页。") from None
+        raise ValueError(
+            tr(
+                "Invalid image metadata. Check the image ID, dimensions and BGG image page.",
+                "原图资料无效，请检查图片编号、尺寸和 BGG 详情页。",
+            )
+        ) from None
     return result
 
 
 @contextmanager
 def _locked(root):
     if root.resolve() != root:
-        raise ValueError("图片目录不能是符号链接。")
+        raise ValueError(
+            tr("The image directory cannot be a symbolic link.", "图片目录不能是符号链接。")
+        )
     root.mkdir(mode=0o700, parents=True, exist_ok=True)
     lock = root / ".lock"
     if lock.is_symlink():
-        raise ValueError("图片目录锁不能是符号链接。")
+        raise ValueError(
+            tr("The image directory lock cannot be a symbolic link.", "图片目录锁不能是符号链接。")
+        )
     with lock.open("a+") as handle:
         fcntl.flock(handle, fcntl.LOCK_EX)
         yield
@@ -122,13 +132,15 @@ def _locked(root):
 def _record_directory(root):
     folder = root / ".records"
     if folder.resolve() != folder:
-        raise ValueError("图片记录目录不能是符号链接。")
+        raise ValueError(
+            tr("The image records directory cannot be a symbolic link.", "图片记录目录不能是符号链接。")
+        )
     return folder
 
 
 def _read_record(root, path):
     if path.is_symlink():
-        raise ValueError("图片记录不能是符号链接。")
+        raise ValueError(tr("An image record cannot be a symbolic link.", "图片记录不能是符号链接。"))
     if not path.exists():
         return None
     try:
@@ -138,7 +150,7 @@ def _read_record(root, path):
         _archive_path(root, item)
         _image_path(root, item)
     except (KeyError, TypeError, ValueError):
-        raise ValueError("图片记录无效。") from None
+        raise ValueError(tr("Invalid image record.", "图片记录无效。")) from None
     return item
 
 
@@ -151,13 +163,13 @@ def _catalog(root):
 def _archive_path(root, item):
     name = item["archive_name"]
     if not _DIGEST.fullmatch(item["sha256"]) or name in {"", ".", ".."} or re.search(r"[/\\]", name):
-        raise ValueError("原图归档路径无效。")
+        raise ValueError(tr("Invalid path to the archived image.", "原图归档路径无效。"))
     return root.parent / item["sha256"] / name
 
 
 def _image_path(root, item):
     if item["suffix"] not in _IMAGE_SUFFIXES or type(item["copy"]) is not int or item["copy"] < 0:
-        raise ValueError("分类图片路径无效。")
+        raise ValueError(tr("Invalid path to the categorized image.", "分类图片路径无效。"))
     stem = f"{item['id']}-{item['sha256'][:12]}"
     if item["copy"]:
         stem += f"-{item['copy']}"
@@ -209,12 +221,19 @@ def existing(game):
 def _make_copy(root, item):
     archive = _archive_path(root, item)
     if archive.resolve() != archive or not archive.is_file():
-        raise ValueError("原图归档缺失，请重新下载原图。")
+        raise ValueError(
+            tr(
+                "The archived image is missing. Download the original again.",
+                "原图归档缺失，请重新下载原图。",
+            )
+        )
     while True:
         destination = _image_path(root, item)
         folder = destination.parent
         if folder.resolve() != folder:
-            raise ValueError("分类目录不能是符号链接。")
+            raise ValueError(
+                tr("The category directory cannot be a symbolic link.", "分类目录不能是符号链接。")
+            )
         folder.mkdir(mode=0o700, exist_ok=True)
         if not destination.exists() and not destination.is_symlink():
             break
@@ -226,7 +245,12 @@ def _make_copy(root, item):
         staged = Path(tmp) / "image"
         shutil.copyfile(archive, staged)
         if library.checksum(staged) != item["sha256"]:
-            raise ValueError("原图归档已变化，请重新下载原图。")
+            raise ValueError(
+                tr(
+                    "The archived image has changed. Download the original again.",
+                    "原图归档已变化，请重新下载原图。",
+                )
+            )
         os.replace(staged, destination)
 
 
@@ -248,7 +272,12 @@ def save(game, source_path, image, category=None):
         _category(category)
     suffix = source_path.suffix.lower()
     if suffix not in _IMAGE_SUFFIXES:
-        raise ValueError("仅支持 PNG、JPEG、WebP 或 GIF 原图。")
+        raise ValueError(
+            tr(
+                "Original images must be PNG, JPEG, WebP or GIF files.",
+                "仅支持 PNG、JPEG、WebP 或 GIF 原图。",
+            )
+        )
     root = library.directory(game) / "images"
     with _locked(root):
         record = _record_directory(root) / f"{metadata['id']}.json"
@@ -286,10 +315,15 @@ def recategorize(game, image_id, category):
         record = _record_directory(root) / f"{image_id}.json"
         previous = _read_record(root, record)
         if previous is None:
-            raise ValueError("未找到此图片编号。")
+            raise ValueError(tr("No image found with this ID.", "未找到此图片编号。"))
         item = dict(previous, category=category, copy=0, reviewed=True)
         if not _matches(root, _archive_path(root, item), item["sha256"], {}):
-            raise ValueError("原图归档已缺失或变化，请重新下载原图。")
+            raise ValueError(
+                tr(
+                    "The archived image is missing or has changed. Download the original again.",
+                    "原图归档已缺失或变化，请重新下载原图。",
+                )
+            )
         return _store(root, record, item, previous)
 
 

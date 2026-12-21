@@ -23,7 +23,7 @@ class CLITests(TestCase):
         tmp = TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
-        env = patch.dict(os.environ, BGG_HOME=str(self.root / "library"), BGG_TOKEN="")
+        env = patch.dict(os.environ, BGG_LOCALE="zh", BGG_HOME=str(self.root / "library"), BGG_TOKEN="")
         env.start()
         self.addCleanup(env.stop)
         process = patch.object(

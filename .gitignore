@@ -22,5 +22,6 @@ output/
 games/
 .browser.lock
 .disconnected
+.locale
 bridge.sock
 bridge.lock

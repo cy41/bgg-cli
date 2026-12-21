@@ -12,6 +12,7 @@ import tempfile
 from pathlib import Path
 
 from . import gallery, library
+from .i18n import tr
 
 _SOURCE = Path(__file__).resolve().with_name("review.swift")
 _BINARY = _SOURCE.parents[1] / "output" / "bin" / "review"
@@ -23,7 +24,9 @@ _DIMENSIONS = struct.pack(">II", 1200, 1068)
 
 def _command():
     if sys.platform != "darwin":
-        raise ValueError("生成联系表需要 macOS AppKit。")
+        raise ValueError(
+            tr("Generating contact sheets requires macOS AppKit.", "生成联系表需要 macOS AppKit。")
+        )
     if (
         _BINARY.is_file()
         and os.access(_BINARY, os.X_OK)
@@ -32,7 +35,12 @@ def _command():
         return [str(_BINARY)]
     if (swift := shutil.which("swift")) and _SOURCE.is_file():
         return [swift, str(_SOURCE)]
-    raise ValueError("找不到联系表工具，请检查 macOS Swift 工具链。")
+    raise ValueError(
+        tr(
+            "Contact sheet tool not found. Check the macOS Swift toolchain.",
+            "找不到联系表工具，请检查 macOS Swift 工具链。",
+        )
+    )
 
 
 def _valid_png(path):
@@ -77,11 +85,16 @@ def _render(root, needed):
                 timeout=180,
             )
         except subprocess.TimeoutExpired:
-            raise ValueError("生成联系表超时。") from None
+            raise ValueError(tr("Contact sheet generation timed out.", "生成联系表超时。")) from None
         except (OSError, subprocess.SubprocessError):
-            raise ValueError("无法生成联系表，请检查本地图片是否可打开。") from None
+            raise ValueError(
+                tr(
+                    "Could not generate contact sheets. Check that the local images open normally.",
+                    "无法生成联系表，请检查本地图片是否可打开。",
+                )
+            ) from None
         if any(not _valid_png(temporary / destination.name) for destination, _ in needed):
-            raise ValueError("联系表生成不完整。")
+            raise ValueError(tr("Contact sheet generation was incomplete.", "联系表生成不完整。"))
         for destination, _ in needed:
             os.replace(temporary / destination.name, destination)
 
@@ -89,7 +102,7 @@ def _render(root, needed):
 def sheets(game, category=None):
     """按原图 ID 排序，每页最多 36 张，返回 PNG 的绝对路径。"""
     if category is not None and category not in gallery.CATEGORIES:
-        raise ValueError("未知图片分类。")
+        raise ValueError(tr("Unknown image category.", "未知图片分类。"))
     verified = gallery.existing(game)
     images = [
         verified[key]
@@ -101,11 +114,18 @@ def sheets(game, category=None):
 
     root = library.directory(game) / "images" / ".review"
     if root.resolve() != root:
-        raise ValueError("联系表目录不能是符号链接。")
+        raise ValueError(
+            tr("The contact sheet directory cannot be a symbolic link.", "联系表目录不能是符号链接。")
+        )
     root.mkdir(mode=0o700, parents=True, exist_ok=True)
     lock = root / ".lock"
     if lock.is_symlink():
-        raise ValueError("联系表目录锁不能是符号链接。")
+        raise ValueError(
+            tr(
+                "The contact sheet directory lock cannot be a symbolic link.",
+                "联系表目录锁不能是符号链接。",
+            )
+        )
     with lock.open("a+") as handle:
         fcntl.flock(handle, fcntl.LOCK_EX)
         renderer = library.checksum(_SOURCE)

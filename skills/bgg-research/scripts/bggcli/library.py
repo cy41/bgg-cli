@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import documents
+from .i18n import tr
 from .web import home, positive
 
 MAX_SIZE = 128 * 1024 * 1024
@@ -55,7 +56,7 @@ def write_json(path, value):
 
 def _check(path, suffix):
     if path.stat().st_size == 0 or path.stat().st_size > MAX_SIZE:
-        raise ValueError("附件为空或超过 128 MiB。")
+        raise ValueError(tr("The attachment is empty or exceeds 128 MiB.", "附件为空或超过 128 MiB。"))
     with path.open("rb") as f:
         head = f.read(1024)
         if (
@@ -64,12 +65,20 @@ def _check(path, suffix):
             .lower()
             .startswith((b"<!doctype html", b"<html", b"<script", b"<head", b"<body"))
         ):
-            raise ValueError("收到网页，未归档。请检查登录态或下载直链。")
+            raise ValueError(
+                tr(
+                    "Received a web page. Check your sign-in status or direct download URL.",
+                    "收到网页，未归档。请检查登录态或下载直链。",
+                )
+            )
         if suffix in TEXT:
             return
         if suffix not in SIGNATURES:
             raise ValueError(
-                "不支持此格式。可归档 PDF、常用图片、ZIP、Office Open XML、CSV/TSV 或纯文本。"
+                tr(
+                    "Unsupported format. Use PDF, a common image format, ZIP, Office Open XML, CSV, TSV or plain text.",
+                    "不支持此格式。可归档 PDF、常用图片、ZIP、Office Open XML、CSV/TSV 或纯文本。",
+                )
             )
         ok = head.startswith(SIGNATURES[suffix])
         if suffix == ".webp":
@@ -78,7 +87,12 @@ def _check(path, suffix):
             f.seek(max(0, path.stat().st_size - 4096))
             ok = ok and b"%%EOF" in f.read()
         if not ok:
-            raise ValueError("文件签名与扩展名不符或下载不完整，未归档。")
+            raise ValueError(
+                tr(
+                    "Could not archive the file. The download is incomplete or the signature does not match the extension.",
+                    "文件签名与扩展名不符或下载不完整，未归档。",
+                )
+            )
 
 
 def entries(game):
@@ -96,14 +110,16 @@ def archive(game, source_path, name, origin, kind=None):
     folder = directory(game)
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     if not source_path.is_file():
-        raise ValueError("找不到要归档的文件。")
+        raise ValueError(tr("Could not find the file to archive.", "找不到要归档的文件。"))
     digest = hashlib.sha256()
     with tempfile.TemporaryDirectory(dir=folder) as tmp:
         staged = Path(tmp) / "file"
         with source_path.open("rb") as src, staged.open("wb") as dest:
             while chunk := src.read(1024 * 1024):
                 if dest.tell() + len(chunk) > MAX_SIZE:
-                    raise ValueError("单个文件不能超过 128 MiB。")
+                    raise ValueError(
+                        tr("Each file must be 128 MiB or smaller.", "单个文件不能超过 128 MiB。")
+                    )
                 dest.write(chunk)
                 digest.update(chunk)
         _check(staged, suffix)
@@ -166,21 +182,33 @@ def _with_ocr(path, pages):
 
 def find(game, query, kind=None, limit=10, source=None, use_ocr=False):
     if not query.strip():
-        raise ValueError("请提供检索词。")
+        raise ValueError(tr("Enter a search term.", "请提供检索词。"))
     hits, skipped = [], []
     files = [x for x in entries(game) if not kind or x["kind"] == kind]
     if source:
         files = [x for x in files if x["sha256"].startswith(source.lower())]
         if len(files) != 1:
-            raise ValueError("指纹前缀未唯一匹配。请用 bgg list 查看后指定 --source。")
+            raise ValueError(
+                tr(
+                    "The hash prefix must match exactly one file. Run bgg list and specify --source.",
+                    "指纹前缀未唯一匹配。请用 bgg list 查看后指定 --source。",
+                )
+            )
     if not files:
-        raise ValueError("本地没有匹配的资料。用 bgg get 下载，或 bgg add 导入已有文件。")
+        raise ValueError(
+            tr(
+                "No matching local files. Use bgg get to download a file or bgg add to import one.",
+                "本地没有匹配的资料。用 bgg get 下载，或 bgg add 导入已有文件。",
+            )
+        )
     for item in files:
         path = Path(item["path"])
         index = path.parent / "pages.json"
         try:
             if checksum(path) != item["sha256"]:
-                raise ValueError("文件已变化，请重新归档。")
+                raise ValueError(
+                    tr("The file has changed. Archive it again.", "文件已变化，请重新归档。")
+                )
             if index.exists():
                 pages = json.loads(index.read_text("utf-8"))
             else:
@@ -195,7 +223,12 @@ def find(game, query, kind=None, limit=10, source=None, use_ocr=False):
             ):
                 pages, recognized = _with_ocr(path, pages)
             if not pages or not any(s.strip() for s in pages):
-                raise ValueError("没有可检索文本，可能为扫描件或图片。")
+                raise ValueError(
+                    tr(
+                        "No searchable text. This file may be a scan or an image.",
+                        "没有可检索文本，可能为扫描件或图片。",
+                    )
+                )
             for hit in documents.matches(pages, query, limit + 1):
                 hits.append(
                     dict(

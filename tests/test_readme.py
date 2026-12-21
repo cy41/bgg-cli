@@ -1,11 +1,14 @@
 """中英文上手指南与命令参考共用一套可执行示例。"""
 
+import contextlib
+import io
 import re
 import shlex
 from pathlib import Path
 from unittest import TestCase
 from xml.etree import ElementTree
 
+from bggcli.arguments import globals_and_command
 from bggcli.cli import parser
 
 _ROOT = Path(__file__).resolve().parents[1]
@@ -36,9 +39,15 @@ class ReadmeTests(TestCase):
             for command in dict.fromkeys(commands + translated):
                 if command.startswith("bgg "):
                     with self.subTest(command=command):
-                        args = shlex.split(command)[1:]
-                        if "--json" in args:
-                            args.remove("--json")
+                        _, args = globals_and_command(shlex.split(command)[1:])
+                        if "--help" in args:
+                            with (
+                                contextlib.redirect_stdout(io.StringIO()),
+                                self.assertRaises(SystemExit) as ex,
+                            ):
+                                cli.parse_args(args)
+                            self.assertEqual(ex.exception.code, 0)
+                            continue
                         parsed = cli.parse_args(args)
                         self.assertTrue(parsed.cmd or parsed.version)
 

@@ -10,6 +10,7 @@ import time
 from pathlib import Path
 
 from . import pages, web
+from .i18n import tr
 
 
 class Unavailable(ValueError):
@@ -38,9 +39,19 @@ class Reader:
 
     def _view(self, url, action):
         if (web.home() / ".disconnected").exists():
-            raise Unavailable("CLI 已断开，运行 bgg login 可重连。")
+            raise Unavailable(
+                tr(
+                    "The CLI is disconnected. Run bgg login to reconnect.",
+                    "CLI 已断开，运行 bgg login 可重连。",
+                )
+            )
         if sys.platform != "darwin":
-            raise Unavailable("读取 BGG 公开页面需要 macOS WebKit。")
+            raise Unavailable(
+                tr(
+                    "Reading public BGG pages requires WebKit on macOS.",
+                    "读取 BGG 公开页面需要 macOS WebKit。",
+                )
+            )
         if not self.process:
             source = Path(__file__).with_suffix(".swift")
             binary = source.parents[1] / "output/bin/public"
@@ -64,15 +75,27 @@ class Reader:
             p.stdin.write(json.dumps(dict(url=url, action=action)) + "\n")
             p.stdin.flush()
         except BrokenPipeError:
-            raise Unavailable("后台读取进程已停止，请重试。") from None
+            raise Unavailable(
+                tr("The background reader stopped. Try again.", "后台读取进程已停止，请重试。")
+            ) from None
         if not select.select([p.stdout], [], [], 50)[0]:
-            raise Unavailable("读取公开页面超时，已停止。")
+            raise Unavailable(
+                tr("Timed out while reading the public page.", "读取公开页面超时，已停止。")
+            )
         try:
             view = json.loads(p.stdout.readline())
         except ValueError:
-            raise Unavailable("后台网页读取失败，请检查 macOS WebKit 与 Swift 工具。") from None
+            raise Unavailable(
+                tr(
+                    "Could not read the page in the background. Check macOS WebKit and the Swift tools.",
+                    "后台网页读取失败，请检查 macOS WebKit 与 Swift 工具。",
+                )
+            ) from None
         if "error" in view:
-            raise Unavailable(view["error"])
+            message = view["error"]
+            if message == "网页未能提供可核验的公开内容，已停止。":
+                message = tr("The page did not return verifiable public content.", message)
+            raise Unavailable(message)
         return view
 
     def read(self, action, url, game=None, page=1, image_id=None):
@@ -84,12 +107,17 @@ class Reader:
         if action == "file":
             info = pages.file(view)
             if not info:
-                raise Unavailable("无法核对 BGG 文件页中的附件。")
+                raise Unavailable(
+                    tr(
+                        "Could not verify the attachments on the BGG file page.",
+                        "无法核对 BGG 文件页中的附件。",
+                    )
+                )
             return info
         if action in ("game", "components"):
             result = pages.game(view["rows"], game, action)
             if not result:
-                raise Unavailable("无法核对游戏编号。")
+                raise Unavailable(tr("Could not verify the game ID.", "无法核对游戏编号。"))
             return result
         if action == "picture":
             result = pages.picture(view, game, image_id)
@@ -98,5 +126,10 @@ class Reader:
         else:
             result = pages.game(view["rows"], game, "images")
         if not result:
-            raise Unavailable("无法核对 BGG 图片的游戏、编号、尺寸或页码。")
+            raise Unavailable(
+                tr(
+                    "Could not verify the BGG image’s game, ID, dimensions, or page number.",
+                    "无法核对 BGG 图片的游戏、编号、尺寸或页码。",
+                )
+            )
         return result

@@ -17,7 +17,7 @@ class ImageCommands(TestCase):
     def setUp(self):
         work = TemporaryDirectory()
         self.addCleanup(work.cleanup)
-        setting = patch.dict(os.environ, BGG_HOME=work.name)
+        setting = patch.dict(os.environ, BGG_LOCALE="zh", BGG_HOME=work.name)
         setting.start()
         self.addCleanup(setting.stop)
         self.game = web.SITE + "/boardgame/42/fixture"

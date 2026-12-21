@@ -1,6 +1,6 @@
 ![BGG CLI — 在终端查阅 BoardGameGeek](docs/images/banner.svg)
 
-[![npm v1.4.1 · macOS · Chrome 116+ · MIT](docs/images/badges.svg)](https://www.npmjs.com/package/@cy41/bgg-cli)
+[![npm v1.5.0 · macOS · Chrome 116+ · MIT](docs/images/badges.svg)](https://www.npmjs.com/package/@cy41/bgg-cli)
 
 [English](README.md) · **简体中文** · [命令参考](docs/reference.zh-CN.md) · [更新日志](CHANGELOG.md)
 
@@ -15,6 +15,17 @@ bgg search 'Grand Austria Hotel' --exact
 ```
 
 需要 macOS、Node.js 18.17+ 和 npm、Python 3.9+ 及 Apple 命令行工具（缺少时运行 `xcode-select --install`）。请使用当前用户可写的 npm 全局目录。安装包内含 Chrome 扩展和 Codex Skill，可按需启用。
+
+### 切换界面语言
+
+CLI 默认使用英文。运行 `bgg language zh` 为当前资料库保存简体中文偏好，`bgg language en` 切回英文，`bgg language` 查看生效的设置。
+
+```sh
+bgg --locale zh --help
+bgg --locale zh rules 182874 --lang en
+```
+
+`--locale` 只切换本次命令的界面语言，`--lang` 筛选 BGG 资料的语言。上例用中文界面查英文规则。环境变量和重置方法见[语言设置](docs/reference.zh-CN.md#界面语言)。
 
 ## 查阅《奥地利大饭店》
 

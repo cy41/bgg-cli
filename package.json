@@ -1,6 +1,6 @@
 {
   "name": "@cy41/bgg-cli",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "description": "BoardGameGeek research for macOS: find rules, check card lists, and archive original images.",
   "license": "MIT",
   "publishConfig": {
@@ -30,6 +30,7 @@
     "scripts/verify_rules.py",
     "scripts/verify_session.py",
     "skills/bgg-research/SKILL.md",
+    "skills/bgg-research/LICENSE",
     "skills/bgg-research/agents/openai.yaml",
     "skills/bgg-research/assets/chrome/manifest.json",
     "skills/bgg-research/assets/chrome/worker.js",

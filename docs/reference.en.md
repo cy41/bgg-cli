@@ -11,6 +11,22 @@ Run `bgg --help` for the command list or `bgg images --help` for a command’s o
 | [Staff and guest cards by number](https://boardgamegeek.com/filepage/223537/all-staff-and-guest-cards-sorted-by-number) | `223537` | `file`, `get` |
 | [Single image](https://boardgamegeek.com/image/3232424/grand-austria-hotel) | `3232424` | `images 182874 --image 3232424` |
 
+## CLI language
+
+The CLI defaults to English, regardless of the system language. Run `bgg language --json` to inspect `locale`, `source` and `saved`.
+
+| Scope | Example | Effect |
+| --- | --- | --- |
+| One invocation | `bgg --locale zh status` | Show the connection status in Simplified Chinese |
+| One shell or script | `BGG_LOCALE=en bgg status` | Override the saved preference |
+| Current library | `bgg language zh` | Save Chinese for future commands |
+| Switch back | `bgg language en` | Save English |
+| Reset | `bgg language reset` | Clear the saved setting |
+
+Precedence is `--locale`, then `BGG_LOCALE`, then the saved preference in `$BGG_HOME/.locale`, then English. The default library is `~/.local/share/bgg-cli/`. The flag works before or after the command. `zh-CN` also selects `zh`.
+
+`bgg --locale zh rules 182874 --lang en` shows Chinese labels while looking for English rules. Switching languages preserves original titles, file contents, paths, JSON keys and status codes. Human-readable messages such as `error`, `hint` and `reason` follow the CLI language. Use structured fields and exit codes in scripts.
+
 ## Public game data
 
 ```sh
@@ -83,7 +99,7 @@ bgg check-cards ./guests.tsv --column id --range 49 104 --json
 bgg add 182874 ./rules.pdf --kind rules --from-page 155409
 ```
 
-`check-cards` reads UTF-8 CSV or TSV and flags missing, duplicate or out-of-range numbers and malformed rows. The range is inclusive, so 49 through 104 gives 56 numbers. Check card values and effects separately. `--from-page` records a source you supply manually.
+Without `--column`, the CLI looks for `牌号` first and then `id`, in either language. `check-cards` reads UTF-8 CSV or TSV and flags missing, duplicate or out-of-range numbers and malformed rows. The range is inclusive, so 49 through 104 gives 56 numbers. Check card values and effects separately. `--from-page` records a source you supply manually.
 
 `fetch` accepts direct HTTPS links to public files. Check the edition on the [publisher’s page](https://www.lookout-spiele.de/en/games/grandaustriahotel.html).
 

@@ -10,14 +10,20 @@ from pathlib import Path
 
 NAME = "com.bggcli.bridge"
 ROOT = Path(__file__).resolve().parents[1]
-_OCCUPIED = "本机通信程序路径已被占用，未覆盖。"
+# CLI 通过 runpy 注入语言选择函数。独立安装脚本不依赖 bggcli。
+tr = globals().get("tr", lambda en, zh: zh)
 _HOST_DIR = ("Library", "Application Support", "Google", "Chrome", "NativeMessagingHosts")
 
 
 def _directory(path):
     info = path.lstat()
     if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.geteuid() or info.st_mode & 0o022:
-        raise ValueError("本机通信程序目录必须由当前用户拥有且不能由其他用户写入。")
+        raise ValueError(
+            tr(
+                "You must own the native messaging host directory. Other users must not have write access.",
+                "本机通信程序目录必须由当前用户拥有且不能由其他用户写入。",
+            )
+        )
 
 
 def _manifest_folder():
@@ -37,13 +43,20 @@ def _host(*, restore_executable=False):
     try:
         info = host.lstat()
     except FileNotFoundError:
-        raise ValueError("缺少可执行的 bgg-native。") from None
+        raise ValueError(
+            tr("The bgg-native executable is missing.", "缺少可执行的 bgg-native。")
+        ) from None
     if not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid() or info.st_mode & 0o022:
-        raise ValueError("bgg-native 必须是当前用户拥有的可执行文件，且不能由其他用户写入。")
+        raise ValueError(
+            tr(
+                "You must own the bgg-native executable. Other users must not have write access.",
+                "bgg-native 必须是当前用户拥有的可执行文件，且不能由其他用户写入。",
+            )
+        )
     if not info.st_mode & stat.S_IXUSR:
         # npm 或解压工具可能丢失执行位。只修复已核验的、独占的本机程序。
         if not restore_executable or info.st_nlink != 1:
-            raise ValueError("bgg-native 必须是可执行文件。")
+            raise ValueError(tr("bgg-native must be executable.", "bgg-native 必须是可执行文件。"))
         fd = os.open(host, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
         try:
             now = os.fstat(fd)
@@ -53,7 +66,12 @@ def _host(*, restore_executable=False):
                 or now.st_uid != info.st_uid
                 or now.st_nlink != 1
             ):
-                raise ValueError("本机通信程序已变更，请重新安装。")
+                raise ValueError(
+                    tr(
+                        "The native messaging host has changed. Reinstall it.",
+                        "本机通信程序已变更，请重新安装。",
+                    )
+                )
             os.fchmod(fd, stat.S_IMODE(info.st_mode) | stat.S_IXUSR)
         finally:
             os.close(fd)
@@ -71,7 +89,12 @@ def _extension_id():
         if not key:
             raise ValueError
     except (KeyError, OSError, TypeError, ValueError):
-        raise ValueError("Chrome 扩展缺少有效的公开注册密钥。") from None
+        raise ValueError(
+            tr(
+                "The Chrome extension has no valid public key for registration.",
+                "Chrome 扩展缺少有效的公开注册密钥。",
+            )
+        ) from None
     fingerprint = hashlib.sha256(key).hexdigest()
     return fingerprint[:32].translate(str.maketrans("0123456789abcdef", "abcdefghijklmnop"))
 
@@ -87,11 +110,16 @@ def _check_existing(path, expected):
                 or stat.S_IMODE(info.st_mode) != 0o600
                 or info.st_size > 8192
             ):
-                raise ValueError(_OCCUPIED)
+                raise ValueError
             if json.load(stream) != expected:
-                raise ValueError(_OCCUPIED)
+                raise ValueError
     except (OSError, ValueError):
-        raise ValueError(_OCCUPIED) from None
+        raise ValueError(
+            tr(
+                "The native messaging host path is already in use. The existing registration is unchanged.",
+                "本机通信程序路径已被占用，未覆盖。",
+            )
+        ) from None
 
 
 def register(*, restore_executable=False):

@@ -11,6 +11,7 @@ from urllib.error import HTTPError
 from urllib.request import HTTPSHandler, ProxyHandler, Request, build_opener
 
 from . import direct, library
+from .i18n import tr
 
 _ORIGINAL = re.compile(
     r"https://cf\.geekdo-images\.com/[A-Za-z0-9_-]+__original/img/"
@@ -27,8 +28,11 @@ _MAX_SIZE = library.MAX_SIZE
 _SOCKET_TIMEOUT = 12
 _DOWNLOAD_TIMEOUT = 45
 _INSPECTION_TIMEOUT = 10
-_SIZE_ERROR = "BGG 原图为空或超过 128 MiB。"
-_IMAGE_ERROR = "BGG 原图的格式无效或图片不完整。"
+_SIZE_ERROR = ("The original BGG image is empty or larger than 128 MiB.", "BGG 原图为空或超过 128 MiB。")
+_IMAGE_ERROR = (
+    "The original BGG image has an invalid format or is incomplete.",
+    "BGG 原图的格式无效或图片不完整。",
+)
 
 
 class Blocked(ValueError):
@@ -51,8 +55,18 @@ def valid(url: str, image_id: int) -> bool:
 
 def _http_failure(status: int) -> ValueError:
     if status in (403, 429):
-        return Blocked(f"BGG 原图 CDN 拒绝或限制了请求（HTTP {status}）。")
-    return ValueError(f"BGG 原图下载未完成（HTTP {status}）。")
+        return Blocked(
+            tr(
+                f"The BGG image CDN denied or rate-limited the request (HTTP {status}).",
+                f"BGG 原图 CDN 拒绝或限制了请求（HTTP {status}）。",
+            )
+        )
+    return ValueError(
+        tr(
+            f"Could not download the original BGG image (HTTP {status}).",
+            f"BGG 原图下载未完成（HTTP {status}）。",
+        )
+    )
 
 
 def _dimensions(path: Path, image_format: str) -> tuple[int, int]:
@@ -79,30 +93,40 @@ def _dimensions(path: Path, image_format: str) -> tuple[int, int]:
         width = int(properties["pixelWidth"])
         height = int(properties["pixelHeight"])
     except (OSError, subprocess.SubprocessError, KeyError, ValueError):
-        raise ValueError(_IMAGE_ERROR) from None
+        raise ValueError(tr(*_IMAGE_ERROR)) from None
     if properties["format"] != image_format or width <= 0 or height <= 0:
-        raise ValueError(_IMAGE_ERROR)
+        raise ValueError(tr(*_IMAGE_ERROR))
     return width, height
 
 
 def _copy(response, output, deadline):
     length = response.length
     if length is not None and not 0 < length <= _MAX_SIZE:
-        raise ValueError(_SIZE_ERROR)
+        raise ValueError(tr(*_SIZE_ERROR))
     written = 0
     while block := response.read1(min(1024 * 1024, _MAX_SIZE + 1 - written)):
         if time.monotonic() > deadline:
-            raise ValueError("BGG 原图下载超时，请稍后重试。")
+            raise ValueError(
+                tr(
+                    "The original image download timed out. Try again later.",
+                    "BGG 原图下载超时，请稍后重试。",
+                )
+            )
         written += len(block)
         if written > _MAX_SIZE:
-            raise ValueError(_SIZE_ERROR)
+            raise ValueError(tr(*_SIZE_ERROR))
         output.write(block)
     if time.monotonic() > deadline:
-        raise ValueError("BGG 原图下载超时，请稍后重试。")
+        raise ValueError(
+            tr(
+                "The original image download timed out. Try again later.",
+                "BGG 原图下载超时，请稍后重试。",
+            )
+        )
     if not written:
-        raise ValueError(_SIZE_ERROR)
+        raise ValueError(tr(*_SIZE_ERROR))
     if length is not None and written != length:
-        raise ValueError(_IMAGE_ERROR)
+        raise ValueError(tr(*_IMAGE_ERROR))
 
 
 def _verify(path, suffix, image_format):
@@ -117,16 +141,21 @@ def _verify(path, suffix, image_format):
                 source.seek(4)
                 complete = 8 + int.from_bytes(source.read(4), "little") == path.stat().st_size
     except OSError:
-        raise ValueError(_IMAGE_ERROR) from None
+        raise ValueError(tr(*_IMAGE_ERROR)) from None
     if not complete:
-        raise ValueError(_IMAGE_ERROR)
+        raise ValueError(tr(*_IMAGE_ERROR))
     return _dimensions(path, image_format)
 
 
 def fetch(url: str, image_id: int, folder: Path) -> tuple[Path, int, int]:
     """保留原始图片字节，返回本地文件及像素尺寸。"""
     if not valid(url, image_id):
-        raise ValueError("BGG 原尺寸链接无效或图片编号不匹配。")
+        raise ValueError(
+            tr(
+                "The original BGG image URL is invalid or the image ID does not match.",
+                "BGG 原尺寸链接无效或图片编号不匹配。",
+            )
+        )
     deadline = time.monotonic() + _DOWNLOAD_TIMEOUT
     staged = None
     try:
@@ -135,11 +164,16 @@ def fetch(url: str, image_id: int, folder: Path) -> tuple[Path, int, int]:
             if response.status != 200:
                 raise _http_failure(response.status)
             if response.headers.get("CF-Mitigated", "").strip().lower() == "challenge":
-                raise Blocked("BGG 原图 CDN 要求验证，已停止下载。")
+                raise Blocked(
+                    tr(
+                        "Download stopped. The BGG image CDN requires verification.",
+                        "BGG 原图 CDN 要求验证，已停止下载。",
+                    )
+                )
             media_type = response.headers.get_content_type()
             encoding = response.headers.get("Content-Encoding", "identity").strip().lower()
             if media_type not in _TYPES or encoding != "identity":
-                raise ValueError(_IMAGE_ERROR)
+                raise ValueError(tr(*_IMAGE_ERROR))
             suffix, image_format = _TYPES[media_type]
             with tempfile.NamedTemporaryFile(dir=folder, suffix=suffix, delete=False) as output:
                 staged = Path(output.name)
@@ -152,7 +186,12 @@ def fetch(url: str, image_id: int, folder: Path) -> tuple[Path, int, int]:
         error.close()
         raise _http_failure(error.code) from None
     except (OSError, HTTPException):
-        raise ValueError("BGG 原图下载未完成，请检查网络后重试。") from None
+        raise ValueError(
+            tr(
+                "Could not download the original BGG image. Check your network and try again.",
+                "BGG 原图下载未完成，请检查网络后重试。",
+            )
+        ) from None
     finally:
         if staged is not None:
             staged.unlink(missing_ok=True)

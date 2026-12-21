@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "BGG 桌游资料库",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "description": "通过 Chrome 登录状态下载 BGG 附件。只在下载时新建非活动标签，结束后自动关闭。",
   "minimum_chrome_version": "116",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAw2ZC9pxE0kR4C9icYKMptrspGkXs7cQJm1xiuBLBJKOq36QILvHyjnLu6YL+v90c6xsWuNt7/xWS+dKRUyBXbKnM/C4rkyMp+iFK/s/KiWiVt+8HsRmW/ZgnPNTPaqEeHRD821QZjo/n5Q418/CnL/zIsI0AnyCTNRIUxJqGYCPYJBJAFys3PUl+AafXi2nGHomT8Cr05eqGI14pF917E1be0nt3dns2So7lYuNgeYPo6g1PWmeF+fKWbERawADJDXe6NK6gFC9gbNDDlecqOvRSMtRdVkibRO3n9ZjZMrYzYSSDQidE8XB+YoGX3KsuVVk9UnJK3nuf6Xa9lo3w/QIDAQAB",

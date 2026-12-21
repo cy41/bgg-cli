@@ -2,6 +2,18 @@
 
 The [MIT license](LICENSE) covers BGG CLI and its documentation. Downloaded rulebooks, images, and community contributions remain subject to their owners’ terms.
 
+## 1.5.0
+
+### Added
+
+- Switch between English and Simplified Chinese with `bgg language`. Save a preference per library, use `BGG_LOCALE` in a shell, or pass `--locale` for one command.
+- Recognize an `id` column in card lists when `牌号` is absent and no explicit column was requested.
+
+### Changed
+
+- Help, results and diagnostic messages now default to English. Run `bgg language zh` to keep using Chinese. The `--lang` file filter, JSON keys, status values, exit codes and existing archive paths are unchanged.
+- Update both guides and the bundled Codex Skill with bilingual examples.
+
 ## 1.4.1
 
 ### Fixed

@@ -2,6 +2,8 @@
 
 import re
 
+from .i18n import tr
+
 SITE = "https://boardgamegeek.com"
 GAME = re.compile(r"/(boardgame(?:expansion)?)/(\d+)(?:/[^/]+)?$")
 YEAR = re.compile(r"\((-?\d{1,4})\)")
@@ -269,7 +271,12 @@ def picture(view, game_id, image_id):
     if start is None:
         return None
     if int(GAME.fullmatch(rows[start - 1]["path"])[2]) != game_id:
-        raise ValueError("图片所属游戏与指定游戏不符，已跳过。")
+        raise ValueError(
+            tr(
+                "Skipped an image that belongs to a different game.",
+                "图片所属游戏与指定游戏不符，已跳过。",
+            )
+        )
     rows = rows[start + 1 :]
     if not any(re.fullmatch(rf".*\bID:\s*{image_id}", x["text"]) for x in rows):
         return None

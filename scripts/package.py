@@ -35,6 +35,7 @@ RUNTIME = (
     "bgg",
     "bggcli/__init__.py",
     "bggcli/api.py",
+    "bggcli/arguments.py",
     "bggcli/cards.py",
     "bggcli/catalog.js",
     "bggcli/cli.py",
@@ -43,6 +44,7 @@ RUNTIME = (
     "bggcli/files.js",
     "bggcli/gallery.html",
     "bggcli/gallery.py",
+    "bggcli/i18n.py",
     "bggcli/images.py",
     "bggcli/library.py",
     "bggcli/native.py",
@@ -81,7 +83,7 @@ def sources(patterns):
 
 
 def portable(runtime):
-    files = {}
+    files = dict(sources(("LICENSE",)))
     for name, path in runtime.items():
         if name.parts[0] == "chrome":
             name = Path("assets") / name

@@ -61,6 +61,7 @@ class SkillBundleTests(TestCase):
             names = skill.namelist()
             self.assertTrue("bgg-research/SKILL.md" in names, "--skill 缺少独立的 Skill 根目录")
             self.assertEqual(len(names), len(set(names)))
+            self.assertEqual(skill.read("bgg-research/LICENSE"), full.read("bgg-cli/LICENSE"))
             self.assertEqual(
                 set(names),
                 {

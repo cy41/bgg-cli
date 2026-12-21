@@ -11,6 +11,22 @@
 | [按号卡表](https://boardgamegeek.com/filepage/223537/all-staff-and-guest-cards-sorted-by-number) | `223537` | `file`、`get` |
 | [单张图片](https://boardgamegeek.com/image/3232424/grand-austria-hotel) | `3232424` | `images 182874 --image 3232424` |
 
+## 界面语言
+
+CLI 默认使用英文，不跟随系统语言。运行 `bgg language --json` 查看当前语言 `locale`、生效来源 `source` 和已保存的偏好 `saved`。
+
+| 范围 | 示例 | 效果 |
+| --- | --- | --- |
+| 单次命令 | `bgg --locale zh status` | 本次用中文查看连接状态 |
+| 终端或脚本 | `BGG_LOCALE=en bgg status` | 临时覆盖已保存的偏好 |
+| 当前资料库 | `bgg language zh` | 后续使用简体中文 |
+| 切回英文 | `bgg language en` | 保存英文偏好 |
+| 重置 | `bgg language reset` | 清除保存的偏好 |
+
+优先级从高到低依次是 `--locale`、`BGG_LOCALE`、`$BGG_HOME/.locale` 中的偏好和默认英文。资料库默认位于 `~/.local/share/bgg-cli/`。参数可放在子命令之前或之后，`zh-CN` 与 `zh` 等效。
+
+`bgg --locale zh rules 182874 --lang en` 用中文界面查英文规则。原始标题、文件内容、路径、JSON 字段名和状态码保持不变。`error`、`hint` 和 `reason` 等提示文字跟随界面语言，脚本请判断结构化字段和退出码。
+
 ## 查询公开资料
 
 ```sh
@@ -83,7 +99,7 @@ bgg check-cards ./guests.tsv --column 牌号 --range 49 104 --json
 bgg add 182874 ./rules.pdf --kind rules --from-page 155409
 ```
 
-`check-cards` 接受 UTF-8 CSV 或 TSV，按含首尾的范围检查缺号、重号、越界和异常行。49 至 104 共 56 个编号。卡牌数值和效果仍需单独核实。`--from-page` 记录手工提供的来源。
+省略 `--column` 时，先找 `牌号` 列，再找 `id` 列。两种界面语言的查找顺序相同。`check-cards` 接受 UTF-8 CSV 或 TSV，按含首尾的范围检查缺号、重号、越界和异常行。49 至 104 共 56 个编号。卡牌数值和效果仍需单独核实。`--from-page` 记录手工提供的来源。
 
 `fetch` 接受出版商等公开来源的 HTTPS 文件直链。请根据[出版商页面](https://www.lookout-spiele.de/en/games/grandaustriahotel.html)核对版本。
 

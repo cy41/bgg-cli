@@ -7,6 +7,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from . import native
+from .i18n import tr
 
 SITE = "https://boardgamegeek.com"
 
@@ -17,7 +18,7 @@ def home():
 
 def positive(value):
     if not re.fullmatch(r"[0-9]{1,10}", str(value)) or int(value) < 1:
-        raise ValueError("需要正整数编号。")
+        raise ValueError(tr("Enter a positive integer ID.", "需要正整数编号。"))
     return int(value)
 
 
@@ -35,7 +36,13 @@ def reference(value, kind):
         or url.netloc not in ("boardgamegeek.com", "www.boardgamegeek.com")
         or not match
     ):
-        raise ValueError(f"请输入 BGG {prefix} 编号或 https://boardgamegeek.com/{prefix}/… 链接。")
+        label = "file page" if kind == "file" else "game"
+        raise ValueError(
+            tr(
+                f"Enter a BGG {label} ID or a URL such as https://boardgamegeek.com/{prefix}/…",
+                f"请输入 BGG {prefix} 编号或 https://boardgamegeek.com/{prefix}/… 链接。",
+            )
+        )
     return positive(match[2]), SITE + url.path
 
 
@@ -46,33 +53,106 @@ EXTENSION = (
     else _ROOT / "chrome"
 )
 RELOAD_EXTENSION = "请在 chrome://extensions 中重新加载一次已安装的「BGG 桌游资料库」扩展。"
-ERRORS = {
-    **dict.fromkeys(native.LEGACY_ERRORS, RELOAD_EXTENSION),
-    "SIGN_IN": "BGG 登录已失效。请在 Chrome 里登录后再试。",
-    "VERIFY": "BGG 未返回可确认的结果，可能需要人工验证。请在 Chrome 中核对站点提示。",
-    "NETWORK": "Chrome 后台获取附件失败，请检查网络连接。",
-    "ACCOUNT_NETWORK": "BGG 登录检查失败，请检查网络连接后再试。",
-    "CATALOG_NETWORK": "BGG 公开文件清单请求失败，请检查网络连接后再试。",
-    "LINK_NETWORK": "从 BGG 获取授权下载地址失败，请稍后再试。",
-    "TRANSFER_NETWORK": "已取得授权下载地址，但附件传输失败，请检查网络连接后再试。",
-    "NO_WINDOW": "Chrome 没有可用的普通窗口，未打开新窗口。",
-    "TAB_TAKEN": "临时标签已被选中、移动或改作他用，已停止下载并保留该页。",
-    "TAB_CLOSED": "临时标签已关闭，下载中止。",
-    "TAB_TIMEOUT": "BGG 文件页加载超时，未取得附件链接。",
-    "TAB_CLEANUP": "无法确认临时标签已自动关闭，未完成归档。",
-    "CATALOG_DENIED": "BGG 拒绝查询文件清单。",
-    "LINK_VERIFY": "BGG 在领取附件链接时要求验证，请在 Chrome 中访问目标文件页完成验证。",
-    "LINK_DENIED": "BGG 授权服务拒绝签发附件链接（HTTP 403），未收到附件。",
-    "TRANSFER_VERIFY": "BGG 在附件传输时要求验证，请在 Chrome 中访问目标文件页完成验证。",
-    "TRANSFER_DENIED": "BGG 下载入口拒绝了本次请求。",
-    "STORAGE_DENIED": "附件存储服务拒绝了本次下载，临时链接可能已失效。",
-    "DOWNLOAD_LIMIT": "BGG 账号下载额度或频率受限，请稍后再试。",
-    "NO_ACCESS": "BGG 未授权本次请求。",
-    "NO_FILE": "目标附件已不可用，请用 bgg file 重新核对。",
-    "MISMATCH": "游戏、版本、附件名称或下载地址与目标不符，已停止。",
-    "UNSUPPORTED": "BGG 未提供可用的后台下载入口，或附件超出 128 MiB。",
-    "ERROR": "Chrome 扩展未能完成请求。",
+_MESSAGES = {
+    "SIGN_IN": (
+        "Your BGG session expired. Sign in through Chrome and try again.",
+        "BGG 登录已失效。请在 Chrome 里登录后再试。",
+    ),
+    "VERIFY": (
+        "Could not confirm the BGG response. Check Chrome for a verification prompt.",
+        "BGG 未返回可确认的结果，可能需要人工验证。请在 Chrome 中核对站点提示。",
+    ),
+    "NETWORK": (
+        "Chrome could not fetch the attachment in the background. Check your network.",
+        "Chrome 后台获取附件失败，请检查网络连接。",
+    ),
+    "ACCOUNT_NETWORK": (
+        "Could not check your BGG session. Check your network and try again.",
+        "BGG 登录检查失败，请检查网络连接后再试。",
+    ),
+    "CATALOG_NETWORK": (
+        "Could not retrieve the public BGG file list. Check your network and try again.",
+        "BGG 公开文件清单请求失败，请检查网络连接后再试。",
+    ),
+    "LINK_NETWORK": (
+        "Could not get a download link from BGG. Try again later.",
+        "从 BGG 获取授权下载地址失败，请稍后再试。",
+    ),
+    "TRANSFER_NETWORK": (
+        "The download link was issued but the transfer failed. Check your network and try again.",
+        "已取得授权下载地址，但附件传输失败，请检查网络连接后再试。",
+    ),
+    "NO_WINDOW": (
+        "No regular Chrome window is available. No window was opened.",
+        "Chrome 没有可用的普通窗口，未打开新窗口。",
+    ),
+    "TAB_TAKEN": (
+        "The temporary tab was selected, moved, or repurposed. The download stopped and the tab was left open.",
+        "临时标签已被选中、移动或改作他用，已停止下载并保留该页。",
+    ),
+    "TAB_CLOSED": ("The temporary tab closed. The download stopped.", "临时标签已关闭，下载中止。"),
+    "TAB_TIMEOUT": (
+        "The BGG file page timed out before providing an attachment link.",
+        "BGG 文件页加载超时，未取得附件链接。",
+    ),
+    "TAB_CLEANUP": (
+        "Could not confirm that the temporary tab closed. The attachment was not archived.",
+        "无法确认临时标签已自动关闭，未完成归档。",
+    ),
+    "CATALOG_DENIED": ("BGG denied access to the file list.", "BGG 拒绝查询文件清单。"),
+    "LINK_VERIFY": (
+        "BGG requires verification before issuing a download link. Open the file page in Chrome to verify.",
+        "BGG 在领取附件链接时要求验证，请在 Chrome 中访问目标文件页完成验证。",
+    ),
+    "LINK_DENIED": (
+        "BGG refused to issue a download link (HTTP 403). No attachment was received.",
+        "BGG 授权服务拒绝签发附件链接（HTTP 403），未收到附件。",
+    ),
+    "TRANSFER_VERIFY": (
+        "BGG requires verification during the transfer. Open the file page in Chrome to verify.",
+        "BGG 在附件传输时要求验证，请在 Chrome 中访问目标文件页完成验证。",
+    ),
+    "TRANSFER_DENIED": ("BGG denied the download request.", "BGG 下载入口拒绝了本次请求。"),
+    "STORAGE_DENIED": (
+        "The storage service denied the download. The temporary link may have expired.",
+        "附件存储服务拒绝了本次下载，临时链接可能已失效。",
+    ),
+    "DOWNLOAD_LIMIT": (
+        "The BGG account has hit a download quota or rate limit. Try again later.",
+        "BGG 账号下载额度或频率受限，请稍后再试。",
+    ),
+    "NO_ACCESS": ("BGG did not authorize this request.", "BGG 未授权本次请求。"),
+    "NO_FILE": (
+        "The attachment is no longer available. Run bgg file to check the file page.",
+        "目标附件已不可用，请用 bgg file 重新核对。",
+    ),
+    "MISMATCH": (
+        "Stopped because the game, version, attachment name, or download URL did not match.",
+        "游戏、版本、附件名称或下载地址与目标不符，已停止。",
+    ),
+    "UNSUPPORTED": (
+        "BGG did not provide a background download link or the attachment exceeds 128 MiB.",
+        "BGG 未提供可用的后台下载入口，或附件超出 128 MiB。",
+    ),
+    "ERROR": ("The Chrome extension could not complete the request.", "Chrome 扩展未能完成请求。"),
 }
+
+
+def reload_extension_hint():
+    return tr("Reload the BGG extension at chrome://extensions.", RELOAD_EXTENSION)
+
+
+def _error_message(code):
+    if code in native.LEGACY_ERRORS:
+        return reload_extension_hint()
+    return tr(*_MESSAGES.get(code, _MESSAGES["ERROR"]))
+
+
+def _unavailable_message():
+    return tr(
+        f"The BGG extension is disconnected. Enable {EXTENSION} in the Chrome profile signed in to BGG.",
+        f"Chrome 扩展未连接，请在已登录 BGG 的 Chrome 中启用 {EXTENSION}。",
+    )
 
 
 def supports_background(status):
@@ -87,17 +167,19 @@ def supports_background(status):
 def require_background(status):
     session = status.get("session")
     if session == "disconnected":
-        raise ValueError("CLI 已断开，请先运行 bgg login。")
+        raise ValueError(
+            tr("The CLI is disconnected. Run bgg login first.", "CLI 已断开，请先运行 bgg login。")
+        )
     if session == "unavailable":
-        raise ValueError(f"Chrome 扩展未连接，请在已登录 BGG 的 Chrome 中启用 {EXTENSION}。")
+        raise ValueError(_unavailable_message())
     if not supports_background(status):
-        raise ValueError(RELOAD_EXTENSION)
+        raise ValueError(reload_extension_hint())
     if session == "guest":
-        raise ValueError(ERRORS["SIGN_IN"])
+        raise ValueError(_error_message("SIGN_IN"))
     if session == "verification_required":
-        raise ValueError(ERRORS["VERIFY"])
+        raise ValueError(_error_message("VERIFY"))
     if session != "signed_in":
-        raise ValueError("无法确认 BGG 登录状态。")
+        raise ValueError(tr("Could not verify the BGG session.", "无法确认 BGG 登录状态。"))
 
 
 def _chrome(payload, target=None):
@@ -106,20 +188,30 @@ def _chrome(payload, target=None):
     except native.Disconnected:
         if payload["action"] == "status":
             return {"session": "unavailable", "extension": str(EXTENSION)}
-        raise ValueError(f"Chrome 扩展未连接，请在已登录 BGG 的 Chrome 中启用 {EXTENSION}。") from None
+        raise ValueError(_unavailable_message()) from None
     if "error" in response:
-        raise ValueError(ERRORS.get(response["error"], ERRORS["ERROR"]))
+        raise ValueError(_error_message(response["error"]))
     return response
 
 
 def _download(info, index, game, target):
     if game and game != info["game_id"]:
-        raise ValueError("文件页关联的游戏与 --game 不符，未下载。")
+        raise ValueError(
+            tr(
+                "The game on the file page does not match --game. No file was downloaded.",
+                "文件页关联的游戏与 --game 不符，未下载。",
+            )
+        )
     items = info["attachments"]
     if not index and len(items) > 1:
-        raise ValueError("此页有多个版本。请用 bgg file 核对后加 --index 序号。")
+        raise ValueError(
+            tr(
+                "This page has multiple versions. Check them with bgg file and select one with --index.",
+                "此页有多个版本。请用 bgg file 核对后加 --index 序号。",
+            )
+        )
     if not 1 <= (index or 1) <= len(items):
-        raise ValueError("附件序号超出范围。")
+        raise ValueError(tr("The attachment index is out of range.", "附件序号超出范围。"))
     item = items[(index or 1) - 1]
     file_id, _ = reference(info["url"], "file")
     # 只让支持临时后台标签的扩展执行联网下载。
@@ -135,7 +227,9 @@ def _download(info, index, game, target):
         or not target.is_file()
         or target.stat().st_size != response.get("bytes")
     ):
-        raise ValueError("附件内容不完整，未归档。")
+        raise ValueError(
+            tr("The attachment is incomplete and was not archived.", "附件内容不完整，未归档。")
+        )
     return dict(info, attachment=item, path=str(target))
 
 
@@ -151,11 +245,16 @@ def _run(action, url, base, **options):
     if disconnected.exists():
         if action == "status":
             return {"session": "disconnected", "via": "local"}
-        raise ValueError("CLI 已断开，运行 bgg login 可重连。")
+        raise ValueError(
+            tr(
+                "The CLI is disconnected. Run bgg login to reconnect.",
+                "CLI 已断开，运行 bgg login 可重连。",
+            )
+        )
     if action in ("login", "status"):
         return dict(_chrome({"action": "status"}), via="chrome-extension")
     if action not in ("search", "game", "components", "files", "file", "get"):
-        raise ValueError("未知网页操作。")
+        raise ValueError(tr("Unknown web operation.", "未知网页操作。"))
     game = reference(url, "game")[0] if action in ("game", "components") else None
 
     def read(reader):
@@ -168,7 +267,9 @@ def _run(action, url, base, **options):
             result = read(reader)
     if action == "get":
         if reference(result["url"], "file")[0] != reference(url, "file")[0]:
-            raise ValueError("BGG 返回的文件页编号不一致。")
+            raise ValueError(
+                tr("BGG returned a different file page ID.", "BGG 返回的文件页编号不一致。")
+            )
         return _download(result, **options)
     if action == "file":
         result["via"] = "webkit"
@@ -182,5 +283,10 @@ def browser(action, url=SITE + "/", **kwargs):
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
-            raise ValueError("另一个 bgg 网页命令正在运行，请等它结束。") from None
+            raise ValueError(
+                tr(
+                    "Another bgg web command is running. Wait for it to finish.",
+                    "另一个 bgg 网页命令正在运行，请等它结束。",
+                )
+            ) from None
         return _run(action, url, base, **kwargs)

@@ -8,6 +8,8 @@ import sys
 import unicodedata
 from pathlib import Path
 
+from .i18n import tr
+
 _TEXT_SUFFIXES = {".csv", ".tsv", ".txt", ".md", ".markdown"}
 _LINE_WRAP = r"[^\S\r\n]*(?:\r\n|[\r\n])[^\S\r\n]*"
 _CJK = r"[\u3000-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af\U00020000-\U000323af]"
@@ -22,9 +24,16 @@ def extract(path: Path) -> list[str]:
         try:
             return [path.read_text(encoding="utf-8-sig")]
         except UnicodeError:
-            raise ValueError("文档需要使用 UTF-8 编码。") from None
+            raise ValueError(
+                tr("The document must use UTF-8 encoding.", "文档需要使用 UTF-8 编码。")
+            ) from None
         except OSError:
-            raise ValueError("无法读取文档，请检查文件是否存在且可读。") from None
+            raise ValueError(
+                tr(
+                    "Check that the document exists and is readable.",
+                    "无法读取文档，请检查文件是否存在且可读。",
+                )
+            ) from None
     if suffix == ".pdf":
         return _extract_pdf(path.absolute())
     return []
@@ -38,7 +47,12 @@ def _extract_pdf(path: Path) -> list[str]:
         script = Path(__file__).with_name("pages.swift")
         backends.append(([swift, str(script), str(path)], _pdfkit_pages))
     if not backends:
-        raise ValueError("读取 PDF 需要可用的 pdftotext 或 macOS Swift 工具链。")
+        raise ValueError(
+            tr(
+                "Reading PDFs requires pdftotext or the macOS Swift toolchain.",
+                "读取 PDF 需要可用的 pdftotext 或 macOS Swift 工具链。",
+            )
+        )
 
     for command, decode_pages in backends:
         try:
@@ -46,12 +60,17 @@ def _extract_pdf(path: Path) -> list[str]:
             return decode_pages(result.stdout.decode("utf-8"))
         except (OSError, subprocess.SubprocessError, ValueError):
             continue
-    raise ValueError("无法读取 PDF，请检查文件是否存在、完整且可直接打开。")
+    raise ValueError(
+        tr(
+            "Could not read the PDF. Check that the file exists, is complete and opens normally.",
+            "无法读取 PDF，请检查文件是否存在、完整且可直接打开。",
+        )
+    )
 
 
 def _poppler_pages(output: str) -> list[str]:
     if not output:
-        raise ValueError("PDF 未返回页面。")
+        raise ValueError(tr("The PDF reader returned no pages.", "PDF 未返回页面。"))
     # pdftotext 在每页后输出换页符，包括最后一页和空白页。
     return output.removesuffix("\f").split("\f")
 
@@ -59,7 +78,7 @@ def _poppler_pages(output: str) -> list[str]:
 def _pdfkit_pages(output: str) -> list[str]:
     pages = json.loads(output)
     if not isinstance(pages, list) or not pages or any(not isinstance(page, str) for page in pages):
-        raise ValueError("PDF 未返回有效页面。")
+        raise ValueError(tr("The PDF reader returned invalid page data.", "PDF 未返回有效页面。"))
     return pages
 
 

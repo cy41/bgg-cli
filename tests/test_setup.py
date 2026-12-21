@@ -30,6 +30,7 @@ class SetupTests(TestCase):
         self.destination = self.home / ".codex/skills/bgg-research"
         self.env = {
             "HOME": str(self.home),
+            "BGG_LOCALE": "zh",
             "PATH": os.environ["PATH"],
             "PYTHONNOUSERSITE": "1",
             "PYTHONDONTWRITEBYTECODE": "1",

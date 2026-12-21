@@ -15,6 +15,8 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 
+from .i18n import tr
+
 _FRAME = struct.Struct("<I")
 _MAX_FRAME = 1024 * 1024
 _MAX_FILE = 128 * 1024 * 1024
@@ -54,8 +56,11 @@ _LEGACY_SESSIONS = _BACKGROUND_SESSIONS | {
     "host_visible",
     "host_busy",
 }
-_DISCONNECTED = "未连接 BGG Chrome 扩展，或桥接已中断。"
-_INVALID = "Chrome 桥接消息无效。"
+_DISCONNECTED = (
+    "The BGG Chrome extension is disconnected or the bridge was interrupted.",
+    "未连接 BGG Chrome 扩展，或桥接已中断。",
+)
+_INVALID = ("Invalid Chrome bridge message.", "Chrome 桥接消息无效。")
 
 
 class Disconnected(ValueError):
@@ -75,7 +80,12 @@ def _private_directory(path, create=False):
         or info.st_uid != os.geteuid()
         or stat.S_IMODE(info.st_mode) != 0o700
     ):
-        raise ValueError("BGG 桥接目录必须由当前用户独占（0700）。")
+        raise ValueError(
+            tr(
+                "The BGG bridge directory must belong to the current user with permissions 0700.",
+                "BGG 桥接目录必须由当前用户独占（0700）。",
+            )
+        )
 
 
 def _socket_info(path):
@@ -85,7 +95,12 @@ def _socket_info(path):
         or info.st_uid != os.geteuid()
         or stat.S_IMODE(info.st_mode) != 0o600
     ):
-        raise ValueError("BGG 桥接套接字必须由当前用户独占（0600）。")
+        raise ValueError(
+            tr(
+                "The BGG bridge socket must belong to the current user with permissions 0600.",
+                "BGG 桥接套接字必须由当前用户独占（0600）。",
+            )
+        )
     return info
 
 
@@ -124,7 +139,7 @@ def _remove_stale_socket(path):
             if exc.errno != errno.ECONNREFUSED:
                 raise
         else:
-            raise ValueError("BGG 桥接已在运行。")
+            raise ValueError(tr("The BGG bridge is already running.", "BGG 桥接已在运行。"))
     _unlink_if_same(path, info)
 
 
@@ -139,7 +154,12 @@ def _listener(path):
             or info.st_uid != os.geteuid()
             or stat.S_IMODE(info.st_mode) != 0o600
         ):
-            raise ValueError("BGG 桥接锁必须由当前用户独占（0600）。")
+            raise ValueError(
+                tr(
+                    "The BGG bridge lock must belong to the current user with permissions 0600.",
+                    "BGG 桥接锁必须由当前用户独占（0600）。",
+                )
+            )
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         _remove_stale_socket(path)
         with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as listener:
@@ -159,7 +179,7 @@ def _one_object(pairs):
     result = {}
     for key, value in pairs:
         if key in result:
-            raise ValueError(_INVALID)
+            raise ValueError(tr(*_INVALID))
         result[key] = value
     return result
 
@@ -167,14 +187,14 @@ def _one_object(pairs):
 def _wait(fd, deadline, writing=False, cancel=None):
     remaining = deadline - time.monotonic()
     if remaining <= 0:
-        raise Disconnected(_DISCONNECTED)
+        raise Disconnected(tr(*_DISCONNECTED))
     reads = [] if writing else [fd]
     writes = [fd] if writing else []
     if cancel is not None:
         reads.append(cancel)
     ready, writable, _ = select.select(reads, writes, [], remaining)
     if cancel in ready or not (ready or writable):
-        raise Disconnected(_DISCONNECTED)
+        raise Disconnected(tr(*_DISCONNECTED))
 
 
 def _read_exact(fd, size, deadline, cancel):
@@ -186,7 +206,7 @@ def _read_exact(fd, size, deadline, cancel):
         except BlockingIOError:
             continue
         if not block:
-            raise Disconnected(_DISCONNECTED)
+            raise Disconnected(tr(*_DISCONNECTED))
         data.extend(block)
     return data
 
@@ -194,21 +214,21 @@ def _read_exact(fd, size, deadline, cancel):
 def _receive(fd, deadline, cancel=None):
     (size,) = _FRAME.unpack(_read_exact(fd, _FRAME.size, deadline, cancel))
     if not 0 < size <= _MAX_FRAME:
-        raise ValueError(_INVALID)
+        raise ValueError(tr(*_INVALID))
     raw = _read_exact(fd, size, deadline, cancel)
     try:
         message = json.loads(raw.decode("utf-8"), object_pairs_hook=_one_object)
     except (ValueError, RecursionError):
-        raise ValueError(_INVALID) from None
+        raise ValueError(tr(*_INVALID)) from None
     if not isinstance(message, dict):
-        raise ValueError(_INVALID)
+        raise ValueError(tr(*_INVALID))
     return message
 
 
 def _send(fd, message, deadline, cancel=None):
     raw = json.dumps(message, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     if not 0 < len(raw) <= _MAX_FRAME:
-        raise ValueError(_INVALID)
+        raise ValueError(tr(*_INVALID))
     packet = memoryview(_FRAME.pack(len(raw)) + raw)
     while packet:
         _wait(fd, deadline, writing=True, cancel=cancel)
@@ -217,7 +237,7 @@ def _send(fd, message, deadline, cancel=None):
         except BlockingIOError:
             continue
         if not written:
-            raise Disconnected(_DISCONNECTED)
+            raise Disconnected(tr(*_DISCONNECTED))
         packet = packet[written:]
 
 
@@ -235,7 +255,7 @@ def _parameters(message):
         "game",
         "filename",
     }:
-        raise ValueError(_INVALID)
+        raise ValueError(tr(*_INVALID))
     name = message["filename"]
     if (
         message["action"] != "get"
@@ -247,13 +267,13 @@ def _parameters(message):
         or name in {".", ".."}
         or any(ord(c) < 32 or 0x7F <= ord(c) <= 0x9F or c in "/\\:" for c in name)
     ):
-        raise ValueError(_INVALID)
+        raise ValueError(tr(*_INVALID))
     try:
         length = len(name.encode("utf-8"))
     except UnicodeError:
-        raise ValueError(_INVALID) from None
+        raise ValueError(tr(*_INVALID)) from None
     if length > 255:
-        raise ValueError(_INVALID)
+        raise ValueError(tr(*_INVALID))
     return message
 
 
@@ -264,7 +284,7 @@ def _response(message, action, offset):
         mode = message.get("mode")
         sessions = _BACKGROUND_SESSIONS if mode == "background" else _LEGACY_SESSIONS
         if not isinstance(message.get("session"), str) or message["session"] not in sessions:
-            raise ValueError(_INVALID)
+            raise ValueError(tr(*_INVALID))
         if set(message) == {"session"}:
             return None
         if (
@@ -280,13 +300,13 @@ def _response(message, action, offset):
             or message["offset"] != offset
             or not isinstance(message["chunk"], str)
         ):
-            raise ValueError(_INVALID)
+            raise ValueError(tr(*_INVALID))
         try:
             block = base64.b64decode(message["chunk"], validate=True)
         except ValueError:
-            raise ValueError(_INVALID) from None
+            raise ValueError(tr(*_INVALID)) from None
         if not block or offset + len(block) > _MAX_FILE:
-            raise ValueError(_INVALID)
+            raise ValueError(tr(*_INVALID))
         return block
     elif (
         set(message) == {"done", "bytes"}
@@ -295,7 +315,7 @@ def _response(message, action, offset):
         and 0 < offset == message["bytes"] <= _MAX_FILE
     ):
         return None
-    raise ValueError(_INVALID)
+    raise ValueError(tr(*_INVALID))
 
 
 def _relay(client, chrome_in, chrome_out):
@@ -352,10 +372,10 @@ def _connection():
             connection.settimeout(_CONNECT_TIMEOUT)
             connection.connect(str(path))
             if not _peer_is_owner(connection):
-                raise Disconnected(_DISCONNECTED)
+                raise Disconnected(tr(*_DISCONNECTED))
             connection.setblocking(False)
         except OSError:
-            raise Disconnected(_DISCONNECTED) from None
+            raise Disconnected(tr(*_DISCONNECTED)) from None
         yield connection.fileno()
 
 
@@ -372,7 +392,7 @@ def _exchange(fd, payload, output=None):
             output.write(block)
             offset += len(block)
     except ConnectionError:
-        raise Disconnected(_DISCONNECTED) from None
+        raise Disconnected(tr(*_DISCONNECTED)) from None
 
 
 def request(payload, target=None):
@@ -380,7 +400,9 @@ def request(payload, target=None):
     payload = _parameters(payload)
     download = payload["action"] == "get"
     if download != (target is not None):
-        raise ValueError("只有附件请求需要临时文件。")
+        raise ValueError(
+            tr("Only attachment requests require a temporary file.", "只有附件请求需要临时文件。")
+        )
     with _connection() as fd:
         if not download:
             return _exchange(fd, payload)

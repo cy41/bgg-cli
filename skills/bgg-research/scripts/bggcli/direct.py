@@ -18,6 +18,7 @@ from urllib.request import (
     getproxies,
 )
 
+from .i18n import tr
 from .library import MAX_SIZE
 
 _TIMEOUT = 15
@@ -37,9 +38,15 @@ _BGG_DOMAINS = (
 _HTML = re.compile(
     rb"^<(?:!doctype\s+html\b|!--|(?:html|head|body|script|title|meta|iframe|div|form|h[1-6])\b)", re.I
 )
-_LINK_ERROR = "请输入出版社的公开 HTTPS 下载直链。"
-_SIZE_ERROR = "下载文件超过 128 MiB。"
-_WEBPAGE_ERROR = "服务器返回了网页或验证页面。请使用出版社的文件下载直链。"
+_LINK_ERROR = (
+    "Enter a public HTTPS link directly to the publisher’s file.",
+    "请输入出版社的公开 HTTPS 下载直链。",
+)
+_SIZE_ERROR = ("The download exceeds 128 MiB.", "下载文件超过 128 MiB。")
+_WEBPAGE_ERROR = (
+    "The server returned a web page or a verification prompt. Use a direct link to the publisher’s file.",
+    "服务器返回了网页或验证页面。请使用出版社的文件下载直链。",
+)
 
 
 def _public_address(value):
@@ -71,22 +78,27 @@ def _parse(url):
         host = (parts.hostname or "").rstrip(".").encode("idna").decode("ascii")
         port = parts.port
     except ValueError:
-        raise ValueError(_LINK_ERROR) from None
+        raise ValueError(tr(*_LINK_ERROR)) from None
     if parts.scheme != "https" or not host or parts.username is not None or port not in (None, 443):
-        raise ValueError(_LINK_ERROR)
+        raise ValueError(tr(*_LINK_ERROR))
     if any(host == domain or host.endswith("." + domain) for domain in _BGG_DOMAINS):
-        raise ValueError("BGG 文件请使用文件页下载流程。")
+        raise ValueError(
+            tr(
+                "For BGG attachments, use bgg get with the file page ID or URL.",
+                "BGG 文件请使用文件页下载流程。",
+            )
+        )
     try:
         literal = ipaddress.ip_address(host)
     except ValueError:
         literal = None
     if literal is not None:
         if not _public_address(host):
-            raise ValueError(_LINK_ERROR)
+            raise ValueError(tr(*_LINK_ERROR))
     elif not re.fullmatch(r"[a-z0-9.-]+\.[a-z0-9-]+", host) or host.endswith(
         (".local", ".localhost", ".home.arpa")
     ):
-        raise ValueError(_LINK_ERROR)
+        raise ValueError(tr(*_LINK_ERROR))
     return parts, host
 
 
@@ -96,7 +108,10 @@ def _public_addresses(host, port):
     if not addresses or (
         non_public and not (all(_proxy_ip(value) for value in non_public) and _resolver_uses_fake_ips())
     ):
-        raise ValueError("下载地址指向非公网网络。" + _LINK_ERROR)
+        raise ValueError(
+            tr("The download URL resolves to a non-public address. ", "下载地址指向非公网网络。")
+            + tr(*_LINK_ERROR)
+        )
     return addresses
 
 
@@ -116,7 +131,7 @@ class _PublicHTTPS(HTTPConnection):
                 return
             except OSError:
                 sock.close()
-        raise OSError("无法建立 HTTPS 连接")
+        raise OSError(tr("Could not connect over HTTPS", "无法建立 HTTPS 连接"))
 
 
 class _HTTPSHandler(HTTPSHandler):
@@ -161,21 +176,24 @@ def _write_file(response, target):
     media_type = response.getheader("Content-Type", "").split(";", 1)[0].strip().lower()
     challenge = response.getheader("CF-Mitigated", "").strip().lower() == "challenge"
     if media_type in {"text/html", "application/xhtml+xml"} or challenge:
-        raise ValueError(_WEBPAGE_ERROR)
+        raise ValueError(tr(*_WEBPAGE_ERROR))
     if response.getheader("Content-Encoding", "identity").strip().lower() != "identity":
-        raise ValueError("服务器返回了无法校验的内容编码。" + _LINK_ERROR)
+        raise ValueError(
+            tr("The server used an unsupported content encoding. ", "服务器返回了无法校验的内容编码。")
+            + tr(*_LINK_ERROR)
+        )
 
     length = response.length
     if length is not None and length > MAX_SIZE:
-        raise ValueError(_SIZE_ERROR)
+        raise ValueError(tr(*_SIZE_ERROR))
     block = response.read(min(4096, MAX_SIZE + 1))
     if not block:
-        raise ValueError("下载文件为空。" + _LINK_ERROR)
+        raise ValueError(tr("The downloaded file is empty. ", "下载文件为空。") + tr(*_LINK_ERROR))
     head = block.replace(b"\x00", b"").lstrip()
     for bom in (b"\xef\xbb\xbf", b"\xff\xfe", b"\xfe\xff"):
         head = head.removeprefix(bom)
     if _HTML.match(head.lstrip()):
-        raise ValueError(_WEBPAGE_ERROR)
+        raise ValueError(tr(*_WEBPAGE_ERROR))
 
     written = 0
     flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW
@@ -183,11 +201,11 @@ def _write_file(response, target):
         while block:
             written += len(block)
             if written > MAX_SIZE:
-                raise ValueError(_SIZE_ERROR)
+                raise ValueError(tr(*_SIZE_ERROR))
             out.write(block)
             block = response.read(min(1024 * 1024, MAX_SIZE - written + 1))
     if length is not None and length != written:
-        raise ValueError("文件下载不完整。请重试。")
+        raise ValueError(tr("The download is incomplete. Try again.", "文件下载不完整。请重试。"))
 
 
 def download(url: str, target: Path) -> dict:
@@ -209,12 +227,20 @@ def download(url: str, target: Path) -> dict:
                 if response.code in _REDIRECTS:
                     location = response.headers.get("Location")
                     if not location or hop == _MAX_REDIRECTS:
-                        raise ValueError("下载链接跳转异常。" + _LINK_ERROR)
+                        raise ValueError(
+                            tr("Invalid download redirect. ", "下载链接跳转异常。") + tr(*_LINK_ERROR)
+                        )
                     url = urljoin(url, location)
                     parts, host = _parse(url)
                     continue
                 if response.code != 200:
-                    raise ValueError(f"服务器拒绝下载（HTTP {response.code}）。" + _LINK_ERROR)
+                    raise ValueError(
+                        tr(
+                            f"The server rejected the download (HTTP {response.code}). ",
+                            f"服务器拒绝下载（HTTP {response.code}）。",
+                        )
+                        + tr(*_LINK_ERROR)
+                    )
                 name = (
                     response.headers.get_filename()
                     or original_name
@@ -222,8 +248,16 @@ def download(url: str, target: Path) -> dict:
                 )
                 name = Path(name.replace("\\", "/")).name
                 if not name or name in {".", ".."}:
-                    raise ValueError("下载链接未提供文件名。" + _LINK_ERROR)
+                    raise ValueError(
+                        tr("The download URL did not provide a filename. ", "下载链接未提供文件名。")
+                        + tr(*_LINK_ERROR)
+                    )
                 _write_file(response, target)
                 return {"name": name, "url": source}
     except (OSError, HTTPException, UnicodeError):
-        raise ValueError("无法完成下载。请检查网络和公开下载直链。") from None
+        raise ValueError(
+            tr(
+                "Could not complete the download. Check your network and the public direct link.",
+                "无法完成下载。请检查网络和公开下载直链。",
+            )
+        ) from None
