@@ -15,6 +15,7 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 
+from . import keepalive
 from .i18n import tr
 
 _FRAME = struct.Struct("<I")
@@ -318,13 +319,18 @@ def _response(message, action, offset):
     raise ValueError(tr(*_INVALID))
 
 
-def _relay(client, chrome_in, chrome_out):
+def _relay(client, chrome_in, chrome_out, schedule):
     deadline = time.monotonic() + _TIMEOUT
     try:
         if not _peer_is_owner(client):
             return True
         initial_deadline = min(deadline, time.monotonic() + _CONNECT_TIMEOUT)
-        payload = _parameters(_receive(client.fileno(), initial_deadline, cancel=chrome_in))
+        message = _receive(client.fileno(), initial_deadline, cancel=chrome_in)
+        # 这是本机控制消息，永远不转发给 Chrome。
+        if message == {"action": "keepalive"}:
+            _send(client.fileno(), {"state": schedule.sync()}, deadline)
+            return True
+        payload = _parameters(message)
     except (OSError, ValueError):
         return True
     offset = 0
@@ -333,6 +339,8 @@ def _relay(client, chrome_in, chrome_out):
         while True:
             reply = _receive(chrome_in, deadline, cancel=client.fileno())
             block = _response(reply, payload["action"], offset)
+            if payload["action"] == "status" or reply.get("error") in keepalive.SESSION_ERRORS:
+                schedule.observe(reply)
             _send(client.fileno(), reply, deadline)
             if block is None:
                 return True
@@ -342,6 +350,20 @@ def _relay(client, chrome_in, chrome_out):
         return False
 
 
+def _idle_check(chrome_in, chrome_out, schedule):
+    # 与正常命令共用单一串行通道，超时后结束本次连接，防止迟到的消息串到下载。
+    if schedule.delay() != 0:
+        return
+    deadline = time.monotonic() + _TIMEOUT
+    for attempt in range(2):
+        _send(chrome_out, {"action": "status"}, deadline)
+        reply = _receive(chrome_in, deadline, cancel=None)
+        _response(reply, "status", 0)
+        if attempt or not keepalive.needs_recheck(reply) or schedule.delay() != 0:
+            schedule.observe(reply)
+            return
+
+
 def serve():
     """从标准输入输出读写 Chrome 协议，只监听当前用户的 Unix 套接字。"""
     chrome_in, chrome_out = sys.stdin.fileno(), sys.stdout.fileno()
@@ -349,14 +371,18 @@ def serve():
         os.set_blocking(chrome_in, False)
         os.set_blocking(chrome_out, False)
         with _listener(_path()) as listener:
+            schedule = keepalive.Schedule(_path().parent)
             while True:
-                ready, _, _ = select.select([chrome_in, listener], [], [])
+                ready, _, _ = select.select([chrome_in, listener], [], [], schedule.delay())
                 if chrome_in in ready:
                     return 0
+                if not ready:
+                    _idle_check(chrome_in, chrome_out, schedule)
+                    continue
                 client, _ = listener.accept()
                 with client:
                     client.setblocking(False)
-                    if not _relay(client, chrome_in, chrome_out):
+                    if not _relay(client, chrome_in, chrome_out, schedule):
                         return 1
     except (OSError, ValueError):
         return 1
@@ -377,6 +403,31 @@ def _connection():
         except OSError:
             raise Disconnected(tr(*_DISCONNECTED)) from None
         yield connection.fileno()
+
+
+def maintenance(value=None):
+    """读取或切换共享连接的后台检查。旧版桥接不处理控制消息，等待下次连接。"""
+    root = _path().parent
+    if value == "on" or root.exists():
+        _private_directory(root, create=value == "on")
+    on = keepalive.configure(root, value)
+    if not on and value != "off":
+        return {"enabled": False, "state": "off"}
+    try:
+        with _connection() as fd:
+            # 切换已保存在本机，不因另一条连接正在下载而长时间阻塞。
+            deadline = time.monotonic() + _CONNECT_TIMEOUT
+            _send(fd, {"action": "keepalive"}, deadline)
+            reply = _receive(fd, deadline, cancel=None)
+    except (Disconnected, ConnectionError):
+        return {"enabled": on, "state": "waiting" if on else "off"}
+    if (
+        set(reply) != {"state"}
+        or not isinstance(reply["state"], str)
+        or reply["state"] not in keepalive.STATES
+    ):
+        raise ValueError(tr(*_INVALID))
+    return {"enabled": on, "state": reply["state"]}
 
 
 def _exchange(fd, payload, output=None):

@@ -24,12 +24,13 @@ const file={action:"get",file_id:155409,game:182874,index:1,filename:"rules.pdf"
 
 const link="/file/download_redirect/200467/rules.pdf?ticket=R%2B4&v=1";
 const rendered={game:182874,file_id:155409,versions:[{filename:"rules.pdf",link:site+link}]};
-let result=rendered, broken, simulate="", created=0, closed=0, current, loadAttempts=0;
+let result=rendered, broken, simulate="", created=0, closed=0, current, loadAttempts=0, windowQueries=0;
 const listeners=()=>{const all=new Set();return {
   addListener:f=>all.add(f),removeListener:f=>all.delete(f),fire:v=>all.forEach(f=>f(v)),size:()=>all.size
 }};
 const win={id:77,type:"normal",incognito:false};
 chrome.windows={getLastFocused:async options=>{
+  windowQueries++;
   assert.deepEqual(plain(options),{windowTypes:["normal"]});
   if(simulate==="noWindow")throw Error();
   return simulate==="private"?{...win,incognito:true}:win;
@@ -65,6 +66,7 @@ chrome.scripting={executeScript:async options=>{
 const s3="https://s3.amazonaws.com/geekdo-files.com/bgg200467";
 const status={action:"status"};
 let auth={}, details=page, list={files:[item]}, download={}, control={}, cancelled=0;
+let homepage={}, afterHome, advance=0;
 function make(url,body,options={}) {
   const headers=new Headers({"Content-Type":options.type||"application/json; charset=utf-8",...options.headers});
   const response=new Response(body,{status:options.status||200,headers});
@@ -83,18 +85,24 @@ async function fetch(url,options){
     return make(s3+"?signature=secret",data,{type:"application/pdf",...download});
   }
   assert.equal(options.redirect,"error");
-  if(path===account){
-    // 状态检查的正文保持不可读取，个人资料不得离开 Chrome。
-    const response=make(url,null,auth);
+  if(path===account||path==="/"){
+    // 账户和首页都只允许检查响应头，不得读取网页或个人资料。
+    if(path==="/"){
+      assert.equal(options.method??"GET","GET");
+      assert.equal(options.body,undefined);
+      if(afterHome)auth=afterHome;
+    }
+    const response=make(url,null,path===account?auth:{type:"text/html",...homepage});
     Object.defineProperty(response,"body",{value:{cancel:async()=>{cancelled++}}});
-    response.json=()=>assert.fail("不读取账户详情");
+    response.json=()=>assert.fail("不读取账户或首页正文");
     response.text=response.json;
     return response;
   }
   assert.ok(path===info||path===info+"/file");
   return make(url,JSON.stringify(path===info?details:list),control);
 }
-const worker=vm.createContext({URL,chrome,AbortSignal,AbortController,btoa,TextDecoder,fetch,setTimeout:(f,t)=>setTimeout(f,t>10000?t:0),clearTimeout});
+const worker=vm.createContext({URL,chrome,AbortSignal,AbortController,btoa,TextDecoder,fetch,
+  Date:{now:()=>Date.now()+advance},setTimeout:(f,t)=>setTimeout(f,t>10000?t:0),clearTimeout});
 vm.runInContext(fs.readFileSync("worker.js","utf8"),worker);
 const go=async obj=>plain(await worker.handle(obj,x=>chunks.push(plain(x))));
 const state=session=>({session,mode:"background",extension_version:manifest.version});
@@ -102,14 +110,22 @@ async function run(){
   switch(process.argv[1]){
   case "login":
     for(const [opts,result] of [[{},"signed_in"],[{status:404},"guest"],[{status:401},"guest"],
-
         [{headers:{"CF-Mitigated":"challenge"}},"verification_required"]]){
       auth=opts;
+      advance+=301000;
+      calls.length=cancelled=0;
       assert.deepEqual(await go(status),state(result));
-      if(result!=="signed_in")assert.deepEqual(await go(file),{error:result==="guest"?"SIGN_IN":"VERIFY"});
+      assert.deepEqual(calls,result==="guest"?[account,"/",account]:[account]);
+      assert.equal(calls.length,cancelled);
+      if(result!=="signed_in"){
+        calls.length=cancelled=0;
+        advance+=301000;
+        assert.deepEqual(await go(file),{error:result==="guest"?"SIGN_IN":"VERIFY"});
+        assert.deepEqual(calls,[account]);
+        assert.equal(cancelled,1);
+      }
     }
-    assert.equal(calls.length,cancelled);
-    assert.ok(calls.every(x=>x===account));
+    calls.length=0;
     auth={status:429};
     assert.deepEqual(await go(status),{error:"DOWNLOAD_LIMIT"});
     auth={status:403};
@@ -124,6 +140,80 @@ async function run(){
     input.fire(status);
     await new Promise(resolve=>setImmediate(resolve));
     assert.deepEqual(replies,[state("signed_in")]);
+    assert.ok(calls.every(x=>x===account));
+    break;
+  case "recover":
+    auth={status:401};
+    afterHome={};
+    assert.deepEqual(await go(status),state("signed_in"));
+    assert.deepEqual(calls,[account,"/",account]);
+    // 首页成功不代表会话恢复，仍由后续账户检查决定。
+    auth={status:404};
+    afterHome=undefined;
+    calls.length=0;
+    assert.deepEqual(await go(status),state("guest"));
+    for(let poll=0;poll<36;poll++){
+      advance+=5000;
+      assert.deepEqual(await go(status),state("guest"));
+    }
+    assert.deepEqual(calls,[account,"/",account,...Array(36).fill(account)]);
+    advance+=121000;
+    calls.length=0;
+    assert.deepEqual(await go(status),state("guest"));
+    assert.deepEqual(calls,[account,"/",account]);
+    // 用户完成登录后，无需等到下次允许访问首页。
+    auth={};
+    calls.length=0;
+    assert.deepEqual(await go(status),state("signed_in"));
+    assert.deepEqual(calls,[account]);
+    break;
+  case "recoverErrors":
+    for(const [opts,expected] of [
+        [{status:403,headers:{"CF-Mitigated":"challenge"}},state("verification_required")],
+        [{status:401},{error:"NO_ACCESS"}],[{status:403},{error:"NO_ACCESS"}],
+        [{status:429},{error:"DOWNLOAD_LIMIT"}],
+        [{status:404},{error:"ACCOUNT_NETWORK"}],[{status:503},{error:"ACCOUNT_NETWORK"}],
+        [{url:site+"/other"},{error:"MISMATCH"}]]){
+      advance+=301000;
+      calls.length=cancelled=0;
+      auth={status:401};
+      homepage=opts;
+      assert.deepEqual(await go(status),expected);
+      assert.deepEqual(calls,[account,"/"]);
+      assert.equal(cancelled,2);
+    }
+    advance+=301000;
+    calls.length=0;
+    broken="/";
+    assert.deepEqual(await go(status),{error:"ACCOUNT_NETWORK"});
+    assert.deepEqual(calls,[account,"/"]);
+    broken=undefined;
+    homepage={};
+    for(const [opts,expected] of [
+        [{status:403,headers:{"CF-Mitigated":"challenge"}},state("verification_required")],
+        [{status:403},{error:"NO_ACCESS"}],[{status:429},{error:"DOWNLOAD_LIMIT"}],
+        [{status:503},{error:"ACCOUNT_NETWORK"}]]){
+      advance+=301000;
+      calls.length=cancelled=0;
+      auth={status:401};
+      afterHome=opts;
+      assert.deepEqual(await go(status),expected);
+      assert.deepEqual(calls,[account,"/",account]);
+      assert.equal(cancelled,3);
+    }
+    break;
+  case "recoverChallenge":
+    auth={status:401};
+    homepage={status:403,headers:{"CF-Mitigated":"challenge"}};
+    assert.deepEqual(await go(status),state("verification_required"));
+    assert.deepEqual(await go(status),state("verification_required"));
+    assert.deepEqual(calls,[account,"/",account]);
+    // 验证结束后仍未登录，下一次轮询应给出正确步骤。
+    advance+=15000;
+    homepage={};
+    calls.length=0;
+    assert.deepEqual(await go(status),state("guest"));
+    assert.deepEqual(calls,[account,"/",account]);
     break;
   case "badRequest":
     for(const request of [null,{}, {action:"open"}, {...status,link:site},{...file,index:0},
@@ -226,7 +316,8 @@ async function run(){
         [{url:s3.replace("https://","https://name@")},"MISMATCH"],[{type:"text/html"},"MISMATCH"],
         [{headers:{"Content-Length":"134217729"}},"UNSUPPORTED"],
         [{headers:{"Content-Length":"123"}},"MISMATCH"],[{length:530001},"MISMATCH"],
-        [{status:401},"SIGN_IN"],[{status:403},"STORAGE_DENIED"],[{status:404},"NO_FILE"],
+        [{status:401},"STORAGE_DENIED"],[{status:403},"STORAGE_DENIED"],[{status:404},"NO_FILE"],
+        [{url:site+link,status:401},"SIGN_IN"],
         [{url:site+link,status:403},"TRANSFER_DENIED"],
         [{url:site+link,status:403,headers:{"cf-mitigated":"challenge"}},"TRANSFER_VERIFY"],
         [{status:429},"DOWNLOAD_LIMIT"],[{status:502},"TRANSFER_NETWORK"]]){
@@ -239,7 +330,10 @@ async function run(){
     break;
   default:assert.fail();
   }
-  if(["badRequest","login","invalidFiles","metadata"].includes(process.argv[1]))assert.equal(created,0);
+  if(["badRequest","login","recover","recoverErrors","recoverChallenge","invalidFiles","metadata"].includes(process.argv[1])){
+    assert.equal(created,0);
+    assert.equal(windowQueries,0);
+  }
   if(process.argv[1]!=="ownership")assert.equal(created,closed);
   for(const event of Object.values(chrome.tabs)) if(event.size)assert.equal(event.size(),0);
 }
@@ -280,6 +374,9 @@ class ExtensionTests(TestCase):
     def test_worker_uses_only_its_background_tab(self):
         for case in (
             "login",
+            "recover",
+            "recoverErrors",
+            "recoverChallenge",
             "badRequest",
             "metadata",
             "invalidFiles",

@@ -134,6 +134,26 @@ class NativeTests(TestCase):
             with self.assertRaises(ValueError):
                 native._response(invalid, "status", 0)
 
+    def test_account_limits_pause_idle_checks_but_storage_denials_do_not(self):
+        host = self.start_host()
+        self.assertEqual(native.maintenance("on")["state"], "scheduled")
+        status = dict(mode="background", extension_version="1.4.0", session="signed_in")
+        for code, state in [
+            ("STORAGE_DENIED", "active"),
+            ("TRANSFER_DENIED", "active"),
+            ("TAB_TAKEN", "active"),
+            ("DOWNLOAD_LIMIT", "paused"),
+            ("LINK_VERIFY", "paused"),
+        ]:
+            with self.subTest(code=code):
+                result = self.begin(host, _STATUS)
+                self.send(host, status)
+                self.assertEqual(result.get(timeout=3), status)
+                result = self.begin(host, _GET, self.root / "output.pdf")
+                self.send(host, {"error": code})
+                self.assertEqual(result.get(timeout=3), {"error": code})
+                self.assertEqual(native.maintenance()["state"], state)
+
     def test_status_and_errors_from_older_extensions_are_still_readable(self):
         for mode, session in (
             ("dedicated", "signed_in"),

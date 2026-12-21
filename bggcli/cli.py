@@ -7,7 +7,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.parse import quote, urlencode
 
-from . import api, auth, cards, gallery, images, library, public, setup
+from . import api, auth, cards, gallery, images, library, native, public, setup
 from .arguments import Parser, globals_and_command
 from .i18n import preference, set_locale, tr, using
 from .web import SITE, ActionRequired, browser, home, positive, reference, supports_background
@@ -108,6 +108,22 @@ def parser():
         ),
     )
     wait_option(sub)
+    sub = cmd(
+        "keepalive",
+        tr(
+            "Show or change background session checks for this Mac user",
+            "查看或切换当前 Mac 用户的后台登录续期",
+        ),
+    )
+    sub.add_argument(
+        "value",
+        nargs="?",
+        choices=("on", "off"),
+        help=tr(
+            "Use the connected Chrome extension every two hours",
+            "每两小时使用已连接的 Chrome 扩展检查一次",
+        ),
+    )
     cmd(
         "status",
         tr("Check the Chrome session and XML API settings", "检查 Chrome 中的 BGG 登录和 XML API 配置"),
@@ -472,6 +488,8 @@ def resource(args):
 
 def execute(args):
     action = args.cmd
+    if action == "keepalive":
+        return native.maintenance(args.value)
     if action == "language":
         if args.value is not None:
             set_locale(home(), args.value)
@@ -570,6 +588,18 @@ def execute(args):
 def render(cmd, data):
     if cmd == "version":
         print("bgg", data["version"])
+    elif cmd == "keepalive":
+        labels = {
+            "off": tr("Off", "已关闭"),
+            "waiting": tr(
+                "On · Waiting for a compatible Chrome connection", "已开启 · 等待兼容的 Chrome 连接"
+            ),
+            "scheduled": tr("On · First check scheduled", "已开启 · 等待首次检查"),
+            "active": tr("On · Every 2 hours while idle", "已开启 · 空闲时每 2 小时检查一次"),
+            "paused": tr("Paused · Check bgg status", "已暂停 · 请用 bgg status 核对"),
+            "deferred": tr("On · Network check deferred", "已开启 · 网络检查已推迟"),
+        }
+        print(tr("BGG session checks", "BGG 后台续期"), labels[data["state"]], sep=" · ")
     elif cmd == "language":
         sources = {
             "flag": "--locale",

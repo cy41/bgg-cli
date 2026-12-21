@@ -94,13 +94,54 @@ class AuthTests(TestCase):
         self.assertEqual(self.request.call_count, 6)
         self.install.assert_called_once()
 
-    def test_json_waits_only_for_background_reconnect_by_default(self):
-        self.request.side_effect = [native.Disconnected(), _GUEST]
+    def test_json_confirms_guest_after_background_reconnect_by_default(self):
+        self.request.side_effect = [native.Disconnected(), _GUEST, _GUEST]
         result = self.run_cli("login", code=6)
         self.assertEqual(result["next_action"], "sign_in")
         self.assertIn("/login", result["hint"])
         self.install.assert_called_once_with("chrome")
         self.clock.sleep.assert_called_once()
+        self.assertEqual(self.request.call_count, 3)
+
+    def test_silent_recovery_does_not_prompt_in_a_terminal_or_json(self):
+        for terminal in (True, False):
+            with self.subTest(terminal=terminal):
+                states = [_GUEST, _READY]
+
+                def transfer(message, path):
+                    if message["action"] == "status":
+                        return states.pop(0)
+                    self.assertFalse(states)
+                    path.write_bytes(b"rules")
+                    return {"done": True, "bytes": 5}
+
+                self.request.side_effect = transfer
+                result = self.run_cli("get", "23", "--refresh", terminal=terminal)
+                if terminal:
+                    self.assertEqual(result[1], "")
+                else:
+                    self.assertFalse(result["cached"])
+                self.assertEqual(self.request.call_count, 3)
+                self.request.reset_mock()
+        self.clock.sleep.assert_not_called()
+        self.install.assert_not_called()
+
+    def test_guest_recheck_distinguishes_verification_denial_and_network(self):
+        self.request.side_effect = [_GUEST, {**_READY, "session": "verification_required"}]
+        self.assertEqual(self.run_cli("status", code=6)["next_action"], "verify")
+        self.request.side_effect = [_GUEST, _READY]
+        self.assertEqual(self.run_cli("status")["session"], "signed_in")
+        for error in ("ACCOUNT_NETWORK", "NO_ACCESS", "DOWNLOAD_LIMIT"):
+            self.request.side_effect = [_GUEST, {"error": error}]
+            result = self.run_cli("get", "23", code=1)
+            self.assertNotIn("next_action", result)
+            self.assertNotIn("sign in", result["error"].lower())
+        self.install.assert_not_called()
+
+    def test_updated_extension_already_confirms_guest(self):
+        self.request.side_effect = [dict(_GUEST, extension_version="1.8.0")]
+        self.assertEqual(self.run_cli("login", code=6)["next_action"], "sign_in")
+        self.request.assert_called_once()
 
     def test_terminal_wait_and_prompts_are_bounded(self):
         self.request.side_effect = native.Disconnected()
@@ -138,19 +179,35 @@ class AuthTests(TestCase):
         self.clock.sleep.assert_not_called()
 
     def test_no_transfer_replay_or_automatic_registration_on_denial(self):
-        for failure in ("DOWNLOAD_LIMIT", "LINK_DENIED", "NO_WINDOW", "TAB_TAKEN", "SIGN_IN"):
+        for failure in ("DOWNLOAD_LIMIT", "LINK_DENIED", "NO_WINDOW", "TAB_TAKEN"):
             self.request.side_effect = [_READY, {"error": failure}]
             result = self.run_cli("get", "23", "--wait", "60", code=1)
             if failure == "NO_WINDOW":
                 self.assertEqual(result["next_action"], "open_window")
-            elif failure == "SIGN_IN":
-                self.assertEqual(result["next_action"], "sign_in")
             else:
                 self.assertNotIn("next_action", result)
             self.assertEqual(self.request.call_count, 2)
             self.request.reset_mock()
         self.install.assert_not_called()
         self.clock.sleep.assert_not_called()
+
+    def test_transfer_sign_in_error_is_confirmed_without_replaying_the_download(self):
+        for checks, action in (
+            ([_READY], None),
+            ([_GUEST, _READY], None),
+            ([_GUEST, _GUEST], "sign_in"),
+            ([dict(_READY, session="verification_required")], "verify"),
+            ([{"error": "NO_ACCESS"}], None),
+        ):
+            with self.subTest(action=action, checks=checks):
+                self.request.side_effect = [_READY, {"error": "SIGN_IN"}, *checks]
+                result = self.run_cli("get", "23", "--refresh", code=1)
+                self.assertEqual(result.get("next_action"), action)
+                if action is None:
+                    self.assertNotIn("sign in", result["error"].lower())
+                requests = [call.args[0]["action"] for call in self.request.call_args_list]
+                self.assertEqual(requests, ["status", "get"] + ["status"] * len(checks))
+                self.request.reset_mock()
 
     def test_only_page_timeout_before_a_transfer_can_retry_once(self):
         responses = [_READY, {"error": "TAB_TIMEOUT"}, {"done": True, "bytes": 5}]

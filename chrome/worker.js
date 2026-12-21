@@ -1,5 +1,6 @@
 // 仅处理本机 bgg 发来的状态和附件请求。请求地址全部在扩展内生成。
 const SITE = "https://boardgamegeek.com";
+const ACCOUNT = "/api/accounts/current";
 const MAX = 128 * 1024 * 1024;
 const HOST = "com.bggcli.bridge";
 let active;
@@ -19,7 +20,7 @@ function failure(response, stage) {
     return "VERIFY";
   }
   if (response.status === 429) return "DOWNLOAD_LIMIT";
-  if (response.status === 401) return "SIGN_IN";
+  if (response.status === 401) return stage === "STORAGE" ? "STORAGE_DENIED" : "SIGN_IN";
   if (response.status === 403) {
     if (stage === "ACCOUNT") return "NO_ACCESS";
     return stage + "_DENIED";
@@ -29,7 +30,7 @@ function failure(response, stage) {
 }
 
 async function readBGG(path) {
-  const account = path === "/api/accounts/current";
+  const account = path === ACCOUNT;
   const url = SITE + path;
   const response = await fetch(url, {
     credentials: "include", cache: "no-store", redirect: "error",
@@ -68,6 +69,38 @@ async function readBGG(path) {
   } finally {
     await reader.cancel().catch(() => {});
   }
+}
+
+// 每次都实时查账户。仅在确认是游客时让 BGG 有机会通过首页恢复会话。
+// 连续轮询时只记住再次访问首页的时限和未完成的步骤，不缓存登录成功。
+let recentRecovery;
+async function checkStatus(signal) {
+  const account = await readBGG(ACCOUNT);
+  if (account.session !== "guest") {
+    recentRecovery = undefined;
+    return account;
+  }
+  if (recentRecovery?.until > Date.now()) return recentRecovery.result;
+  if (signal?.aborted) return {error:"ACCOUNT_NETWORK"};
+  const url = SITE + "/";
+  const timeout = AbortSignal.timeout(10000);
+  const response = await fetch(url, {
+    method:"GET", credentials:"include", cache:"no-store", redirect:"error",
+    headers:{Accept:"text/html"}, signal:signal ? AbortSignal.any([signal, timeout]) : timeout
+  });
+  await response.body?.cancel();
+  if (response.url !== url) return {error:"MISMATCH"};
+  const error = failure(response, "ACCOUNT");
+  if (error === "SIGN_IN") return {error:"NO_ACCESS"};
+  if (error === "NO_FILE" || signal?.aborted) return {error:"ACCOUNT_NETWORK"};
+  if (error && error !== "VERIFY") return {error};
+  const result = error === "VERIFY" ? {session:"verification_required"} : await readBGG(ACCOUNT);
+  // 确认仍是游客时覆盖默认的 3 分钟等待。验证后允许下一次轮询及时更新提示。
+  if (result.session === "guest" || result.session === "verification_required") {
+    const delay = result.session === "guest" ? 300000 : 15000;
+    recentRecovery = {result, until:Date.now() + delay};
+  }
+  return result;
 }
 
 const clean = s => s.normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase();
@@ -293,7 +326,8 @@ async function transfer({id, size}, href, post, signal) {
 
 async function handle(message, post, signal) {
   if (!validRequest(message)) return {error:"ERROR"};
-  const account = await phase("ACCOUNT_NETWORK", () => readBGG("/api/accounts/current"));
+  const account = await phase("ACCOUNT_NETWORK", () =>
+    message.action === "status" ? checkStatus(signal) : readBGG(ACCOUNT));
   if (account.error) return account;
   if (message.action === "status") return {
     session:account.session, mode:"background", extension_version:chrome.runtime.getManifest().version

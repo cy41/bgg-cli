@@ -1,8 +1,8 @@
 ![BGG CLI — 在终端查阅 BoardGameGeek](docs/images/banner.svg)
 
-[![npm v1.7.0 · macOS · Chrome 116+ · MIT](docs/images/badges.svg)](https://www.npmjs.com/package/@cy41/bgg-cli)
+[![npm v1.8.0 · macOS · Chrome 116+ · MIT](docs/images/badges.svg)](https://www.npmjs.com/package/@cy41/bgg-cli)
 
-[English](README.md) · **简体中文** · [命令参考](docs/reference.zh-CN.md) · [更新日志](CHANGELOG.md)
+[English](README.md) · **简体中文** · [AI 使用案例](#ai-使用案例) · [命令参考](docs/reference.zh-CN.md) · [更新日志](CHANGELOG.md)
 
 在 macOS 终端查询 [BoardGameGeek](https://boardgamegeek.com/) 规则书，按页核对牌数，把卡牌、版图和配件原图整理成离线图册。BGG CLI 是非官方工具。
 
@@ -54,7 +54,7 @@ bgg get 155409 --game 182874
 
 ![运行一次命令，自动检查 Chrome 登录状态并保存规则书](docs/images/auth.zh-CN.svg)
 
-本地已有校验通过的副本时，无需启动 Chrome。联网下载时请保留一个 Chrome 116+ 普通窗口，CLI 会自动连接扩展，复用 BGG 登录状态。
+本地已有校验通过的副本时，无需启动 Chrome。联网下载时请保留一个 Chrome 116+ 普通窗口。CLI 会复用 BGG 登录状态，必要时先在后台尝试恢复。只有 BGG 仍确认你是游客时，才会提示登录。
 
 只有终端提示时，才需要执行对应操作。
 
@@ -62,6 +62,10 @@ bgg get 155409 --game 182874
 - **登录或验证**　在同一 Chrome 个人资料中[打开 BGG](https://boardgamegeek.com/login)，按网站提示完成操作。
 
 在交互式终端里，命令默认最多等 3 分钟，检测到就绪后自动继续。扩展会自动关闭临时后台标签，除非你接管该页。[连接排查与脚本用法](docs/reference.zh-CN.md#登录与附件)
+
+### 可选的后台续期
+
+运行一次 `bgg keepalive on` 即可启用[后台检查](docs/reference.zh-CN.md#按需恢复与后台续期)。连上 Chrome 后先检查一次，之后空闲时约每 2 小时尝试续期，不开标签页，也不弹通知。是否延长登录时间由 BGG 决定。用 `bgg keepalive` 查看状态，用 `bgg keepalive off` 关闭。
 
 ### 客人牌一共有多少张？
 
@@ -93,9 +97,27 @@ bgg setup skill --list
 | OpenCode | `bgg setup skill opencode` | 在对话中指定使用 `bgg-research` |
 | Antigravity | `bgg setup skill antigravity` | 在对话中指定使用 `bgg-research` |
 
-> 用 bgg-research 核对《奥地利大饭店》基础版有多少张客人牌。注明规则书页码，与按号卡表交叉核对。
-
 助手需要能在本机运行终端命令。各助手共用同一资料库和 Chrome 连接。要为全部受支持的助手安装，用 `bgg setup skill --all`。详见[安装路径与排查](docs/reference.zh-CN.md#助手-skill)。
+
+### AI 使用案例
+
+在助手中启用 `bgg-research` 后，可以直接复制下面任一条提问。
+
+**核对牌数**
+
+> 下载《奥地利大饭店》基础版的英文规则书和按号卡表。客人牌一共有多少张？标出规则书的 PDF 页码，再用卡面印刷编号核对总数。
+
+**把规则写成测试用例**
+
+> 《奥地利大饭店》基础版里，客人的订单已经满足，却没有合适的空房可入住，该怎么处理？给我两条测试用例，写明初始状态、操作和预期结果。引用规则书页码，标出需要自行假设的地方。
+
+**离线检查本地卡表**
+
+> 只用本地资料，把 `guests.csv` 的 `id` 列与已保存的《奥地利大饭店》客人牌清单逐一比对。列出缺号、重复和多出的牌号，保留原文件不变。
+
+**整理美术参考图册**
+
+> 下载《奥地利大饭店》（182874）图库里所有可用的原图，按卡牌、版图、配件等主题归档。给我离线图册链接，列出下载失败和分类存疑的图片。
 
 ## 帮助与更新
 

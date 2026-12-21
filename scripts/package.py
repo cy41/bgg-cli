@@ -47,6 +47,7 @@ RUNTIME = (
     "bggcli/gallery.py",
     "bggcli/i18n.py",
     "bggcli/images.py",
+    "bggcli/keepalive.py",
     "bggcli/library.py",
     "bggcli/native.py",
     "bggcli/ocr.py",

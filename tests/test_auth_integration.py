@@ -1,6 +1,7 @@
 """运行真实 CLI 和 Native Messaging 主机，只模拟 Chrome 扩展的状态回复。"""
 
 import json
+import select
 import shutil
 import subprocess
 import sys
@@ -107,6 +108,35 @@ class AuthIntegrationTests(TestCase):
         self.assertEqual(result["session"], "unavailable")
         self.assertEqual(result["next_action"], "connect_extension")
         self.assertEqual(Path(result["extension"]), self.root / "chrome")
+
+    def test_opt_in_checks_only_status_and_obeys_pause_and_disable(self):
+        self.assertEqual(self.result(self.cli("keepalive"))["state"], "off")
+        host = self.start(
+            sys.executable,
+            "-B",
+            "-c",
+            "from bggcli import keepalive, native; "
+            "keepalive.START_DELAY = 0.25; "
+            "raise SystemExit(native.serve())",
+        )
+        sock = Path(self.env["HOME"]) / ".local/share/bgg-cli/bridge.sock"
+        deadline = time.monotonic() + 4
+        while not sock.exists() and time.monotonic() < deadline:
+            time.sleep(0.01)
+        self.assertTrue(sock.exists())
+        self.assertFalse(select.select([host.stdout], [], [], 0.35)[0])
+        self.assertEqual(self.result(self.cli("keepalive", "on"))["state"], "scheduled")
+        self.reply(host, "guest")
+        self.reply(host, "guest")
+        self.assertEqual(self.result(self.cli("keepalive"))["state"], "paused")
+        self.assertFalse(select.select([host.stdout], [], [], 0.65)[0])
+        state = self.cli("status")
+        self.reply(host, "signed_in")
+        self.assertEqual(self.result(state)["session"], "signed_in")
+        self.assertEqual(self.result(self.cli("keepalive"))["state"], "active")
+        self.assertEqual(self.result(self.cli("keepalive", "off"))["state"], "off")
+        self.assertFalse(select.select([host.stdout], [], [], 0.65)[0])
+        self.assertIsNone(host.poll())
 
     def test_login_preserves_foreign_host_registration(self):
         self.manifest.parent.mkdir(parents=True)

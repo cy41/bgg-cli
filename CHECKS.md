@@ -2,6 +2,13 @@
 
 本机使用 macOS。测试对象为 [Grand Austria Hotel 基础版](https://boardgamegeek.com/boardgame/182874/grand-austria-hotel)。升级时通过临时的 Chrome 扩展管理页重新加载原扩展，随后关闭管理页，恢复原标签。没有重开 BGG 专用页。日常命令和测试全程通过 CLI 运行，不操作浏览器界面。附件、账户信息、临时链接及本地资料库均不进入源码包。
 
+## 1.8.0 后台会话检查与 AI 案例
+
+- 使用 `bgg keepalive on` 启用后台检查。更新空闲的 BGG 本机通信程序后，扩展自动重连，`bgg keepalive --json` 从 `scheduled` 变为 `active`。随后 `bgg status --json` 确认 Chrome 中实际运行的是 1.4.0，返回 `background` 和 `signed_in`。本轮未启动 Chrome 或操作其界面，未重载扩展。
+- 在新建的临时资料库运行 `python3 -B scripts/verify_session.py`。同一连接联网下载 155409 和 223537，大小分别为 1,380,744 和 60,593 字节。来源、SHA-256、第二次请求的缓存命中均通过。扩展确认临时页清理后才返回成功。未持续监测桌面焦点。
+- 在新资料库检索 `Guest cards`，确认规则书第 2 页的 56 张客人牌。本地已有的客人牌 TSV 经 `bgg check-cards` 核验，49 到 104 共 56 行，编号检查通过。
+- `./scripts/check.sh` 通过 235 项测试、Swift 类型检查及离线命令校验。使用模拟时钟和隔离的本机通信程序覆盖两小时间隔、暂停、禁用和旧扩展复查。1.8 扩展的无标签首页恢复、验证、拒绝与网络错误使用模拟响应测试。未修改真实账号的登录状态，未验证 BGG 是否实际延长过期时间。
+
 ## 1.6.0 多助手 Skill
 
 在隔离的 macOS 用户目录中安装本地 npm 包。客户端只做本机技能发现，没有登录或发送模型请求。

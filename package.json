@@ -1,6 +1,6 @@
 {
   "name": "@cy41/bgg-cli",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "BoardGameGeek research for macOS: find rules, check card lists, and archive original images.",
   "license": "MIT",
   "publishConfig": {

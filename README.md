@@ -1,8 +1,8 @@
 ![BGG CLI — BoardGameGeek in your terminal](docs/images/banner.svg)
 
-[![npm v1.7.0 · macOS · Chrome 116+ · MIT](docs/images/badges.svg)](https://www.npmjs.com/package/@cy41/bgg-cli)
+[![npm v1.8.0 · macOS · Chrome 116+ · MIT](docs/images/badges.svg)](https://www.npmjs.com/package/@cy41/bgg-cli)
 
-**English** · [简体中文](README.zh-CN.md) · [Commands](docs/reference.en.md) · [Changelog](CHANGELOG.md)
+**English** · [简体中文](README.zh-CN.md) · [AI use cases](#ai-use-cases) · [Commands](docs/reference.en.md) · [Changelog](CHANGELOG.md)
 
 Find [BoardGameGeek](https://boardgamegeek.com/) rulebooks, check card counts by page, and organize original photos of cards, boards, and components into an offline gallery. BGG CLI is an unofficial macOS tool.
 
@@ -54,7 +54,7 @@ bgg get 155409 --game 182874
 
 ![One command checks your Chrome session and saves the rulebook](docs/images/auth.en.svg)
 
-A verified local copy works without Chrome. For a new download, keep a regular Chrome 116+ window open. The CLI connects to the extension and reuses your BGG sign-in.
+A verified local copy works without Chrome. For a new download, keep a regular Chrome 116+ window open. The CLI reuses your BGG session and tries to restore it silently. It asks you to sign in only if BGG still sees you as a guest.
 
 If the CLI asks for help, follow the matching step.
 
@@ -62,6 +62,10 @@ If the CLI asks for help, follow the matching step.
 - **Sign in or verify.** [Open BGG](https://boardgamegeek.com/login) in the same Chrome profile and complete the requested step.
 
 The command waits up to three minutes in an interactive terminal and continues as soon as you’re ready. The extension closes its temporary background tab unless you take it over. [Connection help and scripts](docs/reference.en.md#sign-in-and-attachments)
+
+### Optional background checks
+
+Run `bgg keepalive on` once to enable [background checks](docs/reference.en.md#session-recovery-and-background-checks). The CLI checks when Chrome connects, then about every two idle hours. It opens no tabs or notifications. BGG decides whether to renew the session. Check with `bgg keepalive` or turn it off with `bgg keepalive off`.
 
 ### How many guest cards are there?
 
@@ -93,9 +97,27 @@ bgg setup skill --list
 | OpenCode | `bgg setup skill opencode` | Ask to use `bgg-research` |
 | Antigravity | `bgg setup skill antigravity` | Ask to use `bgg-research` |
 
-> Use bgg-research to check how many guest cards are in Grand Austria Hotel. Cite the rulebook page and compare the count with the numbered card list.
-
 The assistant needs local shell access. All assistants use the same library and Chrome connection. For every supported assistant, use `bgg setup skill --all`. See [paths and troubleshooting](docs/reference.en.md#agent-skills).
+
+### AI use cases
+
+Try any of these prompts with `bgg-research` in your assistant.
+
+**Check the deck**
+
+> Download the English rulebook and numbered card list for the Grand Austria Hotel base game. How many guest cards are there? Cite the PDF page and check the count against the printed card numbers.
+
+**Turn a rule into test cases**
+
+> In the Grand Austria Hotel base game, what happens when a guest’s order is complete but no suitable room is ready? Give me two test cases with the starting state, action and expected result. Cite the rulebook and flag any assumptions.
+
+**Audit a local card table**
+
+> Work offline. Compare the `id` column in `guests.csv` with the saved Grand Austria Hotel guest card list. Report missing, duplicate and unexpected numbers. Leave the CSV unchanged.
+
+**Build a visual reference library**
+
+> Download all available original photos for Grand Austria Hotel (182874). Group them by subject, including cards, boards and components. Link the offline gallery and list any failed downloads or uncertain labels.
 
 ## Help and updates
 

@@ -57,7 +57,7 @@ def describe(status, *, prepared=False):
 
 def connect(wait=None, notify=None):
     """只轮询登录状态。拒绝、限流、网络错误和实际传输均不重试。"""
-    status = web.chrome_status()
+    status = web.chrome_status(recover=wait != 0)
     registered = False
     shown = None
     started = time.monotonic()
@@ -87,4 +87,4 @@ def connect(wait=None, notify=None):
             notify(status["hint"])
             shown = action
         time.sleep(min(delay, limit - elapsed))
-        status = web.chrome_status()
+        status = web.chrome_status(recover=action != "sign_in")

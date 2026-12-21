@@ -98,6 +98,7 @@ class LanguageTests(TestCase):
             "components",
             "setup",
             "login",
+            "keepalive",
             "logout",
             "status",
         ):

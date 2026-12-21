@@ -2,6 +2,18 @@
 
 The [MIT license](LICENSE) covers BGG CLI and its documentation. Downloaded rulebooks, images, and community contributions remain subject to their owners’ terms.
 
+## 1.8.0
+
+### Added
+
+- Try four AI prompts for Grand Austria Hotel in either README. Check guest card counts, write rule tests, audit a local CSV or organize original photos.
+- Use `bgg keepalive on` to request a background session check at connection and about every two idle hours. Use `bgg keepalive` to see the state or `bgg keepalive off` to stop. Checks use the existing Chrome connection. BGG controls renewal.
+
+### Fixed
+
+- Recheck a guest session silently before prompting for sign-in. Extension 1.8 can also request the BGG home page without opening a tab.
+- Verify account status after an ambiguous download failure from an older extension. A storage server refusal no longer triggers a sign-in prompt. Transfers are never replayed.
+
 ## 1.7.0
 
 ### Changed

@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from . import native
+from . import keepalive, native
 from .i18n import tr
 
 SITE = "https://boardgamegeek.com"
@@ -156,12 +156,7 @@ def _unavailable_message():
 
 
 def supports_background(status):
-    version = status.get("extension_version") or ""
-    return (
-        status.get("mode") == "background"
-        and re.fullmatch(r"[0-9]{1,5}(?:\.[0-9]{1,5}){1,3}", version) is not None
-        and tuple(map(int, version.split("."))) >= (1, 4, 0)
-    )
+    return keepalive.background_version(status) >= (1, 4, 0)
 
 
 def require_background(status):
@@ -203,6 +198,19 @@ def _chrome(payload, target=None):
         raise ValueError(_unavailable_message()) from None
     if "error" in response:
         code = response["error"]
+        if code == "SIGN_IN" and target is not None:
+            # 旧扩展无法区分存储服务的 401 与 BGG 登录过期。只复查账号，不重放传输。
+            current = chrome_status()
+            if current["session"] == "verification_required":
+                code = "VERIFY"
+            elif current["session"] != "guest" or not supports_background(current):
+                require_background(current)
+                raise ValueError(
+                    tr(
+                        "Chrome is signed in, but the attachment was not authorized. Check file access.",
+                        "Chrome 中已登录 BGG，但附件未获授权。请核对文件访问权限。",
+                    )
+                )
         hint = _error_message(code)
         action = {
             "SIGN_IN": "sign_in",
@@ -217,8 +225,11 @@ def _chrome(payload, target=None):
     return response
 
 
-def chrome_status():
-    return _chrome({"action": "status"})
+def chrome_status(*, recover=True):
+    status = _chrome({"action": "status"})
+    if recover and keepalive.needs_recheck(status):
+        return _chrome({"action": "status"})
+    return status
 
 
 def _download(info, index, game, target, connect=chrome_status):

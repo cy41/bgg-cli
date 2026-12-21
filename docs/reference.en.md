@@ -84,6 +84,25 @@ bgg get 223537 --game 182874 --index 1 --kind cards
 
 Public lookups, original photos and cache hits skip sign-in. For a live attachment download, `get` checks your Chrome session. To connect without downloading, use `bgg login`. Both commands register the native host if the connection is missing and wait for the extension to reconnect. The CLI never receives your password or cookies.
 
+### Session recovery and background checks
+
+**On demand, by default.** If BGG reports a guest session, the CLI silently rechecks before asking you to sign in. Extension 1.8+ can first fetch the BGG home page without opening a tab. Older extensions repeat the status check. The CLI reports verification challenges, access denials, rate limits and network errors separately.
+
+**While idle, by request.** Run `bgg keepalive on` once to enable periodic checks, `bgg keepalive` to inspect the setting or `bgg keepalive off` to disable them. The setting applies to the Chrome connection shared by your macOS account. Running `bgg logout` in the default library pauses these checks too.
+
+The native host (1.8+) checks the session about five seconds after enabling or connecting, then every two idle hours. BGG decides whether to renew it and for how long. Checks use the existing Chrome connection. They install no extra service, never launch Chrome and open no tabs or system alerts.
+
+| `bgg keepalive --json` state | Meaning |
+| --- | --- |
+| `off` | Periodic checks are disabled |
+| `waiting` | Waiting for a compatible host. An older host picks up the update on the next normal Chrome start |
+| `scheduled` | Waiting for the first check |
+| `active` | The last check confirmed sign-in. The expiration date is unknown |
+| `deferred` | A network error delayed the check until the next interval |
+| `paused` | Signed out, verification required, access denied or rate limited. Checks resume after a successful sign-in check |
+
+Only a command that needs the session or checks it directly will prompt for sign-in. On older extensions, `--wait 0` skips the second check.
+
 ### Waiting for sign-in
 
 Leave the command running while you complete any requested steps. It continues automatically once the extension and your BGG session are ready.
@@ -94,7 +113,7 @@ Leave the command running while you complete any requested steps. It continues a
 | `--json` or a noninteractive shell | Up to 6 seconds for the extension to reconnect |
 | `--wait SECONDS` | Override either default. Use `--wait 0` for a single check |
 
-The wait applies to authentication. The download itself can take longer.
+The wait covers connection and manual sign-in steps. It does not set the session lifetime or background check interval. The download itself can take longer.
 
 ```sh
 bgg login --wait 0 --json
@@ -105,7 +124,7 @@ Scripts receive the final JSON when the command exits. Check `next_action` for a
 
 ### Check the connection
 
-`bgg status --json` only checks the current connection. `bgg logout` pauses web access for this library and leaves your BGG sign-in intact in Chrome. After an explicit logout, only `bgg login` restores access.
+`bgg status --json` checks the current session without opening a tab. `bgg logout` pauses web access for this library and leaves your BGG sign-in intact in Chrome. After an explicit logout, only `bgg login` restores access.
 
 | `session` or hint | What to do |
 | --- | --- |

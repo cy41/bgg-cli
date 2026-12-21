@@ -213,7 +213,8 @@ class BackgroundTests(TestCase):
                         game=45,
                         target=self.base / "file",
                     )
-                self.request.assert_called_once_with({"action": "status"}, None)
+                count = 2 if session == "guest" else 1
+                self.assertEqual(self.request.call_args_list, [call({"action": "status"}, None)] * count)
 
     def test_download_rejects_incomplete_content_and_translates_bridge_errors(self):
         target = self.base / "attachment"
@@ -246,6 +247,8 @@ class BackgroundTests(TestCase):
             with self.subTest(response=response), self.assertRaisesRegex(ValueError, error):
                 attempts = 2 if response.get("error") == "TAB_TIMEOUT" else 1
                 self.request.side_effect = [status] + [response] * attempts
+                if response.get("error") == "SIGN_IN":
+                    self.request.side_effect = [status, response, *[dict(status, session="guest")] * 2]
                 web._run("get", _FILE, self.base, reader=reader, index=2, game=45, target=target)
         self.request.side_effect = [status, {"done": True, "bytes": 30}]
         target.write_bytes(b"partial")
