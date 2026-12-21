@@ -1,6 +1,6 @@
 ![BGG CLI — BoardGameGeek in your terminal](docs/images/banner.svg)
 
-[![npm v1.6.0 · macOS · Chrome 116+ · MIT](docs/images/badges.svg)](https://www.npmjs.com/package/@cy41/bgg-cli)
+[![npm v1.7.0 · macOS · Chrome 116+ · MIT](docs/images/badges.svg)](https://www.npmjs.com/package/@cy41/bgg-cli)
 
 **English** · [简体中文](README.zh-CN.md) · [Commands](docs/reference.en.md) · [Changelog](CHANGELOG.md)
 
@@ -46,31 +46,33 @@ Open `index.html` in `~/.local/share/bgg-cli/games/182874/images/` or read `mani
 
 ## Download files with Chrome
 
-Register the native host once and copy the extension path it prints.
+Get the [English rulebook](https://boardgamegeek.com/filepage/155409/official-english-rules) with one command.
 
 ```sh
-bgg setup chrome
+bgg get 155409 --game 182874
 ```
 
-![Load the extension, sign in to BGG, and verify the connection](docs/images/auth.en.svg)
+![One command checks your Chrome session and saves the rulebook](docs/images/auth.en.svg)
 
-1. Open `chrome://extensions` in a regular Chrome 116+ window. Enable **Developer mode** and click **Load unpacked**. Press ⌘⇧G and paste the path.
-2. [Sign in to BGG](https://boardgamegeek.com/login) in the same profile. You can close the BGG tab.
-3. Run `bgg status --json`. Look for `session=signed_in`, `mode=background` and `extension_version` ≥ 1.4.0.
+A verified local copy works without Chrome. For a new download, keep a regular Chrome 116+ window open. The CLI connects to the extension and reuses your BGG sign-in.
 
-Keep a regular Chrome window open. Downloads use a temporary inactive tab that closes automatically unless you take it over. The CLI never receives your password or cookies. [Troubleshooting](docs/reference.en.md#sign-in-and-attachments)
+If the CLI asks for help, follow the matching step.
+
+- **Load the extension.** At `chrome://extensions`, enable **Developer mode**, select **Load unpacked**, then press ⌘⇧G and paste the folder path the CLI prints.
+- **Sign in or verify.** [Open BGG](https://boardgamegeek.com/login) in the same Chrome profile and complete the requested step.
+
+The command waits up to three minutes in an interactive terminal and continues as soon as you’re ready. The extension closes its temporary background tab unless you take it over. [Connection help and scripts](docs/reference.en.md#sign-in-and-attachments)
 
 ### How many guest cards are there?
 
-Use the file page IDs for the [English rulebook](https://boardgamegeek.com/filepage/155409/official-english-rules) and the [numbered card list](https://boardgamegeek.com/filepage/223537/all-staff-and-guest-cards-sorted-by-number).
+Get the [numbered card list](https://boardgamegeek.com/filepage/223537/all-staff-and-guest-cards-sorted-by-number) and search the rulebook you just saved.
 
 ```sh
-bgg get 155409 --game 182874 --kind rules --json
-bgg get 223537 --game 182874 --kind cards --json
+bgg get 223537 --game 182874 --kind cards
 bgg find 182874 'Guest cards' --kind rules
 ```
 
-**56 guest cards** appear on page 2 of the rulebook. The card list numbers them 49–104. A result of `cached: true` means the local copy passed verification. Use `--refresh` to download again.
+**56 guest cards** appear on page 2 of the rulebook. The card list numbers them 49–104. Add `--refresh` to `bgg get` to download again.
 
 ## AI assistants
 
@@ -98,7 +100,7 @@ The assistant needs local shell access. All assistants use the same library and 
 ## Help and updates
 
 - Run `bgg --help` for commands or add `--json` for structured output. Offline guides are in `$(npm root -g)/@cy41/bgg-cli/docs/`.
-- To update, rerun the install command with the same npm prefix. Reload the extension at `chrome://extensions` if it changed. Keep an existing source or standalone Skill installation in its original directory.
+- To update, rerun the install command with the same npm prefix. Reload the extension at `chrome://extensions` if prompted. Keep an existing source or standalone Skill installation in its original directory.
 
 ## License
 

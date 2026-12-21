@@ -2,6 +2,15 @@
 
 The [MIT license](LICENSE) covers BGG CLI and its documentation. Downloaded rulebooks, images, and community contributions remain subject to their owners’ terms.
 
+## 1.7.0
+
+### Changed
+
+- Start with `bgg get`. For a live BGG attachment, the CLI registers the Chrome connection if needed, waits for the extension and checks sign-in. Public queries and verified cache hits skip this step.
+- Retry a file page once if it times out before producing a download link and Chrome confirms the temporary tab was closed.
+- Use `bgg login` to connect without downloading or to reconnect after `bgg logout`. The terminal waits up to three minutes for setup or sign-in, then continues automatically once ready.
+- Both commands accept `--wait SECONDS`. Scripts can use `--json` to read `next_action` and `hint` when help is needed. Updated the Skill and both setup guides.
+
 ## 1.6.0
 
 ### Added

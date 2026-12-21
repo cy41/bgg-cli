@@ -5,6 +5,7 @@
 - BGG 文件页按需渲染。等待页面给出完整下载链接，核对游戏、文件页、版本序号、名称、附件编号、最终地址和字节数。不得拼接链接或直接请求签发服务。禁止记录账号内容和临时链接，禁止在强制刷新失败后返回缓存。
 - 按用户明确指令直接加载或重载扩展，随后用 `bgg status --json` 核对运行中的 `extension_version` 至少为 1.4.0、`mode=background`、`session=signed_in`。禁止用磁盘版本或旧连接替代验收。区分页面读取和附件传输失败，不能凭 HTTP 403 推断登录失效或需要验证码。
 - 修改后跑 `./scripts/check.sh`。用 `python3 -B scripts/verify_session.py` 验证真实连续下载并复查缓存，核对临时页清理和焦点保持。单独记录联网、缓存、模拟与受阻的结果。
+- 自动认证只轮询状态。下载只对扩展确认已清理且未发生传输的 TAB_TIMEOUT 重试一次，不能把登录过期、拒绝或用户接管当成页面超时。
 - 分页可能先变页码再换图片，必须同时核对图片编号和总数。仅在 BGG 明示 original 且所属游戏、图片编号、实际像素都一致时归档。
 - 修改顶层源码后运行 `python3 scripts/package.py --sync-skill`。勿手改 Skill 下生成的 scripts 和 assets/chrome 或覆写用户的扩展注册。发布包只收代码、说明、测试、扩展和 Skill。
 - 多助手复用同一份 bgg-research。Gemini CLI 同时读共享目录和专用目录，OpenCode 默认也读 Claude 目录。避免同源重复链接，用隔离 HOME 核对客户端发现结果。

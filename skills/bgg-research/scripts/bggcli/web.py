@@ -83,8 +83,8 @@ _MESSAGES = {
         "已取得授权下载地址，但附件传输失败，请检查网络连接后再试。",
     ),
     "NO_WINDOW": (
-        "No regular Chrome window is available. No window was opened.",
-        "Chrome 没有可用的普通窗口，未打开新窗口。",
+        "Open a regular Chrome window and try again.",
+        "请打开一个 Chrome 普通窗口后重试。",
     ),
     "TAB_TAKEN": (
         "The temporary tab was selected, moved, or repurposed. The download stopped and the tab was left open.",
@@ -182,19 +182,46 @@ def require_background(status):
         raise ValueError(tr("Could not verify the BGG session.", "无法确认 BGG 登录状态。"))
 
 
+class ActionRequired(ValueError):
+    """保留原有错误文本和退出码，供自动化按字段判断下一步。"""
+
+    def __init__(self, action, hint, **details):
+        super().__init__(hint)
+        self.details = dict(details, next_action=action, hint=hint)
+
+
 def _chrome(payload, target=None):
     try:
         response = native.request(payload, target)
+        # TAB_TIMEOUT 仅表示文件页尚未给出链接且临时页已清理。只重试一次，
+        # 不重试已开始的传输、限流、拒绝、人工验证、接管或清理失败。
+        if target is not None and response == {"error": "TAB_TIMEOUT"} and not target.exists():
+            response = native.request(payload, target)
     except native.Disconnected:
         if payload["action"] == "status":
             return {"session": "unavailable", "extension": str(EXTENSION)}
         raise ValueError(_unavailable_message()) from None
     if "error" in response:
-        raise ValueError(_error_message(response["error"]))
+        code = response["error"]
+        hint = _error_message(code)
+        action = {
+            "SIGN_IN": "sign_in",
+            "VERIFY": "verify",
+            "LINK_VERIFY": "verify",
+            "TRANSFER_VERIFY": "verify",
+            "NO_WINDOW": "open_window",
+        }.get(code)
+        if action:
+            raise ActionRequired(action, hint)
+        raise ValueError(hint)
     return response
 
 
-def _download(info, index, game, target):
+def chrome_status():
+    return _chrome({"action": "status"})
+
+
+def _download(info, index, game, target, connect=chrome_status):
     if game and game != info["game_id"]:
         raise ValueError(
             tr(
@@ -215,7 +242,11 @@ def _download(info, index, game, target):
     item = items[(index or 1) - 1]
     file_id, _ = reference(info["url"], "file")
     # 只让支持临时后台标签的扩展执行联网下载。
-    require_background(_chrome({"action": "status"}))
+    status = connect()
+    if "next_action" in status:
+        details = {k: status[k] for k in ("session", "extension") if k in status}
+        raise ActionRequired(status["next_action"], status["hint"], **details)
+    require_background(status)
     response = _chrome(
         dict(
             action="get", file_id=file_id, game=info["game_id"], index=index or 1, filename=item["name"]
@@ -245,14 +276,16 @@ def _run(action, url, base, **options):
     if disconnected.exists():
         if action == "status":
             return {"session": "disconnected", "via": "local"}
-        raise ValueError(
+        raise ActionRequired(
+            "reconnect",
             tr(
                 "The CLI is disconnected. Run bgg login to reconnect.",
                 "CLI 已断开，运行 bgg login 可重连。",
-            )
+            ),
         )
     if action in ("login", "status"):
-        return dict(_chrome({"action": "status"}), via="chrome-extension")
+        connect = options.get("connect", chrome_status)
+        return dict(connect(), via="chrome-extension")
     if action not in ("search", "game", "components", "files", "file", "get"):
         raise ValueError(tr("Unknown web operation.", "未知网页操作。"))
     game = reference(url, "game")[0] if action in ("game", "components") else None

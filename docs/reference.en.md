@@ -75,26 +75,52 @@ bgg file 155409
 ## Sign-in and attachments
 
 ```sh
-bgg status --json
-bgg get 155409 --game 182874 --kind rules --json
+bgg get 155409 --game 182874
 bgg file 223537
 bgg get 223537 --game 182874 --index 1 --kind cards
 ```
 
 `file` and `get` also accept a BGG file page URL. `--game` checks that the attachment belongs to the game. For multiple attachments, run `file` first and pass the desired `--index` starting at 1. Check the date and language. The first entry may be an older version.
 
-| `session` or hint from `bgg status --json` | What to do |
-| --- | --- |
-| `signed_in` | Check for `mode=background` and `extension_version` of at least `1.4.0`. BGG still controls access to each file |
-| `guest` | [Sign in to BGG](https://boardgamegeek.com/login) in the Chrome profile with the extension enabled |
-| `verification_required` | Check the site for a verification prompt. Complete any required steps and retry |
-| `unavailable` | Check that Chrome is running and the extension is loaded from the directory shown by `bgg setup chrome` |
-| `disconnected` | Run `bgg login` to restore web access for this library |
-| `hint` asks for a reload | Reload the updated extension at `chrome://extensions` and check again |
+Public lookups, original photos and cache hits skip sign-in. For a live attachment download, `get` checks your Chrome session. To connect without downloading, use `bgg login`. Both commands register the native host if the connection is missing and wait for the extension to reconnect. The CLI never receives your password or cookies.
 
-`bgg logout` pauses this library’s access to BGG web pages and the Chrome session. `bgg login` restores access and checks your session. Both leave your Chrome sign-in intact.
+### Waiting for sign-in
+
+Leave the command running while you complete any requested steps. It continues automatically once the extension and your BGG session are ready.
+
+| Mode | Wait for `login` or `get` |
+| --- | --- |
+| Interactive terminal | Up to 180 seconds for the connection and sign-in |
+| `--json` or a noninteractive shell | Up to 6 seconds for the extension to reconnect |
+| `--wait SECONDS` | Override either default. Use `--wait 0` for a single check |
+
+The wait applies to authentication. The download itself can take longer.
+
+```sh
+bgg login --wait 0 --json
+bgg get 155409 --game 182874 --wait 180 --json
+```
+
+Scripts receive the final JSON when the command exits. Check `next_action` for any required step and show the localized `hint` to the user. Read status results on stdout and runtime errors such as a blocked download on stderr. If the command has exited, rerun it after completing the requested step.
+
+### Check the connection
+
+`bgg status --json` only checks the current connection. `bgg logout` pauses web access for this library and leaves your BGG sign-in intact in Chrome. After an explicit logout, only `bgg login` restores access.
+
+| `session` or hint | What to do |
+| --- | --- |
+| `signed_in` | The extension is ready when `mode=background` and `extension_version` is at least `1.4.0`. BGG still controls access to each file |
+| `guest` | [Sign in to BGG](https://boardgamegeek.com/login) in the Chrome profile with the extension enabled |
+| `verification_required` | Complete any verification BGG requests in that profile |
+| `unavailable` | Open a regular Chrome 116+ window. Enable the extension or load the folder shown by the CLI at `chrome://extensions` under **Developer mode → Load unpacked** |
+| `disconnected` | Run `bgg login` to reconnect this library |
+| Reload prompt | Reload the existing extension at `chrome://extensions` |
+
+For manual registration or to check the extension folder, run `bgg setup chrome` from the original installation. If another installation owns the registration, the CLI leaves it unchanged. If you see `next_action=open_window`, open a regular Chrome window and repeat the download.
 
 Only a live BGG attachment download needs a temporary inactive tab in an existing regular Chrome window. The extension closes it when finished. If you select it, move it to another window or navigate away, the extension stops and leaves the tab open. Pause requests if BGG denies access or rate-limits you. HTTP 403 alone does not establish that your session expired.
+
+If the file page times out before a download link appears and the extension confirms cleanup, BGG CLI tries that page once more. It never retries a transfer that has started, a verification request, a denial or a tab you took over.
 
 ### Network or cache
 
@@ -176,7 +202,7 @@ Galleries can include expansions and homemade pieces. Use images for design rese
 | 3 | `check-cards` found numbering or row errors |
 | 4 | `find` skipped every candidate. For a searchable file with no matches, check `hits` |
 | 5 | `images` returned an incomplete gallery or download result |
-| 6 | `status` or `login` could not confirm sign-in. The status is still on stdout |
+| 6 | `status` could not confirm sign-in or `login` needs another step. Read the result on stdout |
 | 130 | Interrupted by the user |
 
 ## Build from source

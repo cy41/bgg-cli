@@ -1,6 +1,6 @@
 ![BGG CLI — 在终端查阅 BoardGameGeek](docs/images/banner.svg)
 
-[![npm v1.6.0 · macOS · Chrome 116+ · MIT](docs/images/badges.svg)](https://www.npmjs.com/package/@cy41/bgg-cli)
+[![npm v1.7.0 · macOS · Chrome 116+ · MIT](docs/images/badges.svg)](https://www.npmjs.com/package/@cy41/bgg-cli)
 
 [English](README.md) · **简体中文** · [命令参考](docs/reference.zh-CN.md) · [更新日志](CHANGELOG.md)
 
@@ -46,31 +46,33 @@ bgg --locale zh rules 182874 --lang en
 
 ## 用 Chrome 下载附件
 
-首次使用时运行以下命令注册本机通信程序，复制输出的扩展目录。
+一条命令获取[英文规则书](https://boardgamegeek.com/filepage/155409/official-english-rules)。
 
 ```sh
-bgg setup chrome
+bgg get 155409 --game 182874
 ```
 
-![加载扩展、登录 BGG 并检查连接](docs/images/auth.zh-CN.svg)
+![运行一次命令，自动检查 Chrome 登录状态并保存规则书](docs/images/auth.zh-CN.svg)
 
-1. 在 Chrome 116+ 普通窗口进入 `chrome://extensions`，开启**开发者模式**，点**加载已解压的扩展程序**。按 ⌘⇧G 粘贴目录，选择该文件夹。
-2. 在同一 Chrome 个人资料中[登录 BGG](https://boardgamegeek.com/login)。已有登录状态可跳过，无需保留 BGG 标签。
-3. 运行 `bgg status --json`，确认 `session=signed_in`、`mode=background` 且 `extension_version` ≥ 1.4.0。
+本地已有校验通过的副本时，无需启动 Chrome。联网下载时请保留一个 Chrome 116+ 普通窗口，CLI 会自动连接扩展，复用 BGG 登录状态。
 
-下载时请保留一个 Chrome 普通窗口。扩展会创建临时后台标签，完成后自动关闭。你接管该页时，扩展会保留它。CLI 不接收密码或 Cookie。[排查连接问题](docs/reference.zh-CN.md#登录与附件)
+只有终端提示时，才需要执行对应操作。
+
+- **加载扩展**　在 `chrome://extensions` 开启**开发者模式**，点**加载已解压的扩展程序**，按 ⌘⇧G 粘贴终端显示的目录并选中。
+- **登录或验证**　在同一 Chrome 个人资料中[打开 BGG](https://boardgamegeek.com/login)，按网站提示完成操作。
+
+在交互式终端里，命令默认最多等 3 分钟，检测到就绪后自动继续。扩展会自动关闭临时后台标签，除非你接管该页。[连接排查与脚本用法](docs/reference.zh-CN.md#登录与附件)
 
 ### 客人牌一共有多少张？
 
-下载[英文规则书](https://boardgamegeek.com/filepage/155409/official-english-rules)和[按号卡表](https://boardgamegeek.com/filepage/223537/all-staff-and-guest-cards-sorted-by-number)时，使用各自的文件页编号。
+获取[按号卡表](https://boardgamegeek.com/filepage/223537/all-staff-and-guest-cards-sorted-by-number)，再检索刚才保存的规则书。
 
 ```sh
-bgg get 155409 --game 182874 --kind rules --json
-bgg get 223537 --game 182874 --kind cards --json
+bgg get 223537 --game 182874 --kind cards
 bgg find 182874 'Guest cards' --kind rules
 ```
 
-规则书第 2 页列出 **56 张客人牌**，卡表编号为 49 到 104。返回 `cached: true` 表示已复用校验通过的本地文件，加 `--refresh` 强制联网下载。
+规则书第 2 页列出 **56 张客人牌**，卡表编号为 49 到 104。要重新下载，给 `bgg get` 加上 `--refresh`。
 
 ## 在 AI 助手中使用
 
@@ -98,7 +100,7 @@ bgg setup skill --list
 ## 帮助与更新
 
 - `bgg --help` 列出全部命令。加 `--json` 获取结构化结果。离线指南位于 `$(npm root -g)/@cy41/bgg-cli/docs/`。
-- 升级时在相同 npm 前缀下重跑安装命令。扩展有更新时，在 `chrome://extensions` 重载原扩展。已有源码或独立 Skill 安装时请沿用原路径。
+- 升级时在相同 npm 前缀下重跑安装命令。如有提示，请在 `chrome://extensions` 重载原扩展。已有源码或独立 Skill 安装时请沿用原路径。
 
 ## 许可证
 

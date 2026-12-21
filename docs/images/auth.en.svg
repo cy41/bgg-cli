@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="912" height="212" viewBox="0 0 912 212" role="img" aria-labelledby="title desc" xml:lang="en">
-<title id="title">Load extension → Sign in to BGG → Verify connection</title>
-<desc id="desc">Load the unpacked extension, sign in with the same Chrome profile and check the connection.</desc>
+<title id="title">Request the rules → Check Chrome sign-in → Save the file</title>
+<desc id="desc">Run bgg get to download the English rulebook. The CLI reuses your Chrome sign-in and saves the verified PDF.</desc>
 <style>
 text {font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; fill: #fff1d8; font-size: 15px; font-weight: 550}
 .h {font-weight: 650; font-size: 17px}
@@ -19,19 +19,17 @@ text {font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
 <path fill="#fa7681" d="M13 14h7v7h-7z"/>
 <path fill="#FFC34E" d="M25 14h7v7h-7z"/>
 <path fill="#62F2C4" d="M37 14h7v7h-7z"/>
-<text x="58" y="23" class="code" text-anchor="start">chrome://extensions</text>
+<text x="58" y="23" class="code" text-anchor="start">Terminal</text>
 <g transform="translate(275 54) scale(2)">
 <path d="M4 0h1v1h-1zM4 1h2v1h-2zM0 2h7v1h-7zM0 3h8v1h-8zM0 4h7v1h-7zM4 5h2v1h-2zM4 6h1v1h-1z" fill="#FFC34E"/>
 </g>
-<text x="18" y="63" class="" text-anchor="start">Developer mode</text>
-<path fill="#5ae4ae" d="M204 47h40v18h-40z"/>
-<path fill="#122d3a" d="M228 50h13v12h-13z"/>
+<text x="131" y="63" class="code" text-anchor="middle" style="font-size:13px">bgg get 155409 --game 182874</text>
 <path fill="#85e5c4" d="M17 78h228v30h-228z"/>
 <g transform="translate(29 86) scale(2)">
-<path d="M2 0h1v1h-1zM1 1h3v1h-3zM0 2h5v1h-5zM2 3h1v1h-1zM2 4h1v1h-1zM0 6h5v1h-5z" fill="#18162e"/>
+<path d="M2 0h1v3h-1zM0 2h5v1h-5zM1 3h3v1h-3zM2 4h1v1h-1zM0 6h5v1h-5z" fill="#18162e"/>
 </g>
-<text x="138" y="98" class="dark" text-anchor="middle">Load unpacked</text>
-<text x="131" y="163" class="h" text-anchor="middle">1  Load extension</text>
+<text x="138" y="98" class="dark" text-anchor="middle">English rulebook</text>
+<text x="131" y="163" class="h" text-anchor="middle">1  Run bgg get</text>
 </g>
 <g transform="translate(325 20)">
 <path d="M0 5H5V0H257V5H262V124H257V129H5V124H0Z" fill="#0d0f23"/>
@@ -55,8 +53,8 @@ text {font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
 <path d="M6 0h1v1h-1zM5 1h2v1h-2zM4 2h2v1h-2zM0 3h1v1h-1zM3 3h2v1h-2zM0 4h4v1h-4zM1 5h2v1h-2z" fill="#62F2C4"/>
 </g>
 <text x="86" y="73" class="good" text-anchor="start">Signed in to BGG</text>
-<text x="86" y="96" class="info" text-anchor="start">Same Chrome profile</text>
-<text x="131" y="163" class="h" text-anchor="middle">2  Sign in to BGG</text>
+<text x="86" y="96" class="info" text-anchor="start">Chrome session</text>
+<text x="131" y="163" class="h" text-anchor="middle">2  Automatic sign-in check</text>
 </g>
 <g transform="translate(630 20)">
 <path d="M0 5H5V0H257V5H262V124H257V129H5V124H0Z" fill="#0d0f23"/>
@@ -66,11 +64,11 @@ text {font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
 <path fill="#fa7681" d="M13 14h7v7h-7z"/>
 <path fill="#FFC34E" d="M25 14h7v7h-7z"/>
 <path fill="#62F2C4" d="M37 14h7v7h-7z"/>
-<text x="58" y="23" class="code" text-anchor="start">bgg status --json</text>
-<text x="17" y="67" class="code" text-anchor="start">session</text>
-<text x="127" y="67" class="code good" text-anchor="start">signed_in</text>
-<text x="17" y="97" class="code" text-anchor="start">mode</text>
-<text x="127" y="97" class="code good" text-anchor="start">background</text>
-<text x="131" y="163" class="h" text-anchor="middle">3  Verify connection</text>
+<text x="58" y="23" class="code" text-anchor="start">Grand Austria Hotel</text>
+<text x="17" y="67" class="code" text-anchor="start">File</text>
+<text x="127" y="67" class="code good" text-anchor="start">Rules PDF</text>
+<text x="17" y="97" class="code" text-anchor="start">SHA-256</text>
+<text x="127" y="97" class="code good" text-anchor="start">Recorded</text>
+<text x="131" y="163" class="h" text-anchor="middle">3  Saved to your library</text>
 </g>
 </g></svg>

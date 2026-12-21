@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
 
-from bggcli import cli, library, native, public, web
+from bggcli import auth, cli, library, native, public, setup, web
 
 _REAL_POPEN = subprocess.Popen
 _FILE = web.SITE + "/filepage/23"
@@ -34,6 +34,12 @@ class CLITests(TestCase):
         request = patch.object(native, "request", side_effect=AssertionError("CLI 测试不连接真实桥接"))
         self.request = request.start()
         self.addCleanup(request.stop)
+        registration = patch.object(setup, "install")
+        self.install = registration.start()
+        self.addCleanup(registration.stop)
+        grace = patch.object(auth, "BRIDGE_GRACE", 0)
+        grace.start()
+        self.addCleanup(grace.stop)
 
     def run_bgg(self, *args, expected=0):
         stdout, stderr = io.StringIO(), io.StringIO()
@@ -76,7 +82,8 @@ class CLITests(TestCase):
         self.assertFalse(status["api_token_configured"])
         self.assertIn("断开", self.run_bgg("files", "12", expected=1)["error"])
         self.request.assert_not_called()
-        self.request.side_effect = [{"session": "signed_in"}, {"session": "signed_in"}]
+        ready = dict(mode="background", extension_version="1.4.0", session="signed_in")
+        self.request.side_effect = [ready, ready]
         login = self.run_bgg("login")
         self.assertEqual(login["session"], "signed_in")
         self.assertEqual(login["via"], "chrome-extension")

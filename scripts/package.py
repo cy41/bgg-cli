@@ -36,6 +36,7 @@ RUNTIME = (
     "bggcli/__init__.py",
     "bggcli/api.py",
     "bggcli/arguments.py",
+    "bggcli/auth.py",
     "bggcli/cards.py",
     "bggcli/catalog.js",
     "bggcli/cli.py",

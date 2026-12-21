@@ -75,26 +75,52 @@ bgg file 155409
 ## 登录与附件
 
 ```sh
-bgg status --json
-bgg get 155409 --game 182874 --kind rules --json
+bgg get 155409 --game 182874
 bgg file 223537
 bgg get 223537 --game 182874 --index 1 --kind cards
 ```
 
 `file` 和 `get` 也接受 BGG 文件页链接。`--game` 校验归属。一个页面有多个附件时，先查 `file` 再按列表选 `--index`，从 1 开始。请核对日期和语言，序号 1 未必是最新版。
 
-| `bgg status --json` 的 `session` 或提示 | 处理 |
-| --- | --- |
-| `signed_in` | 核对 `mode=background` 和 `extension_version` 至少为 `1.4.0`。具体附件仍需 BGG 授权 |
-| `guest` | 在启用扩展的 Chrome 个人资料中[登录 BGG](https://boardgamegeek.com/login) |
-| `verification_required` | 核对站点提示，若要求本人验证，完成后重试 |
-| `unavailable` | 检查 Chrome 是否运行、扩展是否已加载，并核对 `bgg setup chrome` 给出的目录 |
-| `disconnected` | 本资料库已暂停网页访问。运行 `bgg login` 重连 |
-| 出现重新加载的 `hint` | 在 `chrome://extensions` 重新加载已更新的扩展，再查状态 |
+查询公开资料、下载原图和命中本地缓存都跳过登录。联网下载附件时，`get` 会检查 Chrome 中的 BGG 登录状态。只想连接时用 `bgg login`。两条命令在连接不可用时都会自动注册本机通信程序，等待扩展重连。CLI 不接收密码或 Cookie。
 
-`bgg logout` 暂停当前资料库访问 BGG 网页和 Chrome 会话。`bgg login` 恢复访问并检查登录。两条命令都保留 Chrome 里的账号状态。
+### 等待登录
+
+让命令保持运行，按提示完成操作。检测到扩展已连接、BGG 已登录后，命令会自动继续。
+
+| 运行方式 | `login` 和 `get` 的等待时间 |
+| --- | --- |
+| 交互式终端 | 默认最多等 180 秒，等待扩展连接及登录 |
+| `--json` 或非交互式终端 | 默认最多等 6 秒，只等扩展重连 |
+| `--wait 秒数` | 覆盖默认时长。使用 `--wait 0` 只检查一次 |
+
+等待时间只针对认证，下载本身可能耗时更长。
+
+```sh
+bgg login --wait 0 --json
+bgg get 155409 --game 182874 --wait 180 --json
+```
+
+命令结束时才输出最终 JSON。脚本可读取 `next_action` 判断下一步，向用户显示本地化的 `hint`。登录状态从标准输出读取，下载受阻等运行错误从标准错误读取。若命令已经退出，按提示操作后再运行原命令。
+
+### 检查连接
+
+`bgg status --json` 只检查当前连接。`bgg logout` 暂停当前资料库的网页访问，保留 Chrome 里的 BGG 登录状态。主动断开后，只有 `bgg login` 才会恢复访问。
+
+| `session` 或提示 | 处理 |
+| --- | --- |
+| `signed_in` | `mode=background` 且 `extension_version` 至少为 `1.4.0` 时扩展已就绪。具体附件仍需 BGG 授权 |
+| `guest` | 在启用扩展的 Chrome 个人资料中[登录 BGG](https://boardgamegeek.com/login) |
+| `verification_required` | 在同一 Chrome 个人资料中按 BGG 提示完成验证 |
+| `unavailable` | 打开 Chrome 116+ 普通窗口，启用扩展。首次加载时在 `chrome://extensions` 开启**开发者模式**，点**加载已解压的扩展程序**，选择 CLI 提示的目录 |
+| `disconnected` | 运行 `bgg login` 重连当前资料库 |
+| 提示重新加载 | 在 `chrome://extensions` 重新加载原扩展 |
+
+手动注册或核对扩展目录时，在原安装位置使用 `bgg setup chrome`。若注册路径冲突，CLI 会保留已有注册。若收到 `next_action=open_window`，请打开一个 Chrome 普通窗口，再次执行下载命令。
 
 仅联网下载 BGG 附件时，扩展才在已有普通窗口创建一个非活动标签。结束后自动关闭。如果你选中、移动到其他窗口或改用该页，扩展会停止并保留它。遇到拒绝访问或限流时先停止请求。HTTP 403 本身不能说明需要重新登录。
+
+文件页超时且尚未给出下载链接时，只有扩展确认临时页已清理，CLI 才会自动再试一次。已开始传输、要求验证、拒绝访问或用户接管标签页时均不会自动重试。
 
 ### 判断本次是否联网
 
@@ -176,7 +202,7 @@ bgg fetch 182874 'https://www.lookout-spiele.de/upload/en_grandaustriahotel.html
 | 3 | `check-cards` 发现牌号或行格式异常 |
 | 4 | `find` 跳过全部候选文件。可检索但无匹配时检查 `hits` |
 | 5 | `images` 返回不完整的图册或下载结果 |
-| 6 | `status` 或 `login` 未能确认登录，状态仍在标准输出 |
+| 6 | `status` 未能确认登录，或 `login` 仍需操作。请读取标准输出中的结果 |
 | 130 | 用户中断 |
 
 ## 从源码打包

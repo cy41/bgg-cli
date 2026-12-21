@@ -7,10 +7,10 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.parse import quote, urlencode
 
-from . import api, cards, gallery, images, library, public, setup
+from . import api, auth, cards, gallery, images, library, public, setup
 from .arguments import Parser, globals_and_command
 from .i18n import preference, set_locale, tr, using
-from .web import SITE, browser, home, positive, reference, reload_extension_hint, supports_background
+from .web import SITE, ActionRequired, browser, home, positive, reference, supports_background
 
 
 def parser():
@@ -88,12 +88,26 @@ def parser():
         dest="all_agents",
         help=tr("Install for every supported assistant", "为所有支持的助手安装"),
     )
-    cmd(
+
+    def wait_option(sub):
+        sub.add_argument(
+            "--wait",
+            type=int,
+            metavar=tr("SECONDS", "秒"),
+            help=tr(
+                "Wait for Chrome or sign-in (180 seconds in a terminal, 0 for a single check)",
+                "等待连接或登录的秒数。交互终端默认 180 秒，0 只检查一次",
+            ),
+        )
+
+    sub = cmd(
         "login",
         tr(
-            "Reconnect and check the BGG session in Chrome", "重连 CLI 并在后台核对 Chrome 中的 BGG 会话"
+            "Set up the Chrome connection and verify the BGG session",
+            "自动配置 Chrome 连接并核验 BGG 登录",
         ),
     )
+    wait_option(sub)
     cmd(
         "status",
         tr("Check the Chrome session and XML API settings", "检查 Chrome 中的 BGG 登录和 XML API 配置"),
@@ -271,6 +285,7 @@ def parser():
         ),
     )
     sub.add_argument("file", metavar=file_ref)
+    wait_option(sub)
     sub.add_argument(
         "--game",
         metavar=tr("GAME_ID", "游戏ID"),
@@ -376,6 +391,25 @@ def parser():
     return p
 
 
+def _connect(args):
+    wait = args.wait
+    if wait is None and not args.json and sys.stdin.isatty() and sys.stderr.isatty():
+        wait = auth.INTERACTIVE_WAIT
+
+    def notify(hint):
+        print(hint, file=sys.stderr, flush=True)
+        print(
+            tr(
+                "Waiting for Chrome. This command will continue automatically.",
+                "正在等待 Chrome，完成后本命令会自动继续。",
+            ),
+            file=sys.stderr,
+            flush=True,
+        )
+
+    return auth.connect(wait, None if args.json else notify)
+
+
 def get(args):
     file_id, url = reference(args.file, "file")
     if not args.refresh:
@@ -396,7 +430,9 @@ def get(args):
             return cached[0]
     with TemporaryDirectory() as tmp:
         target = Path(tmp) / "attachment"
-        info = browser("get", url, index=args.index, game=args.game, target=target)
+        info = browser(
+            "get", url, index=args.index, game=args.game, target=target, connect=lambda: _connect(args)
+        )
         selected = info["attachment"]
         source = dict(
             type="bgg",
@@ -449,9 +485,12 @@ def execute(args):
             "skill", agents=args.agents, list_only=args.list_only, all_agents=args.all_agents
         )
     if action in ("status", "login", "logout"):
-        status = browser(action)
-        if status["session"] not in ("disconnected", "unavailable") and not supports_background(status):
-            status["hint"] = reload_extension_hint()
+        if action == "login":
+            status = browser(action, connect=lambda: _connect(args))
+        else:
+            status = browser(action)
+            if action == "status":
+                status = auth.describe(status)
         return {**status, "api_token_configured": api.token_configured(), "home": str(home())}
     if action == "search":
         query = args.query.strip()
@@ -570,34 +609,20 @@ def render(cmd, data):
             )
             print(data["skill"])
     elif "session" in data:
-        labels = {
-            "signed_in": tr("Signed in", "已登录"),
-            "guest": tr(
-                "Sign in at https://boardgamegeek.com/login in Chrome and try again",
-                "请在 Chrome 中登录 https://boardgamegeek.com/login 再重试",
-            ),
-            "unavailable": tr(
-                "Extension not connected · Public lookups available · Extension folder",
-                "扩展未连接 · 公开查询可用 · 扩展目录",
-            )
-            + " "
-            + str(data.get("extension", "")),
-            "verification_required": tr(
-                "Could not confirm sign-in. Check Chrome for a verification prompt.",
-                "未能确认登录，可能需要人工验证。请在 Chrome 中核对站点提示。",
-            ),
-            "disconnected": tr(
-                "CLI disconnected · Chrome session unchanged", "CLI 已断开，Chrome 保持原状"
-            ),
-        }
+        if data["session"] == "disconnected":
+            status = tr("CLI disconnected · Chrome session unchanged", "CLI 已断开，Chrome 保持原状")
+            if cmd == "status" and data.get("hint"):
+                status += " · " + data["hint"]
+        else:
+            status = data.get("hint") or tr("Signed in", "已登录")
+        if cmd == "login":
+            print(f"Chrome · {status}")
+            return
         if "extension_version" in data:
             mode = (
                 tr(" · Temporary background tab", " · 临时后台标签") if supports_background(data) else ""
             )
             print(f"{tr('Extension', '扩展')} {data['extension_version']}{mode}")
-        status = labels.get(data["session"], "")
-        if "hint" in data:
-            status = " · ".join(filter(None, (status, data["hint"])))
         token = (
             tr("Configured (unverified)", "已设置（未验证）")
             if data["api_token_configured"]
@@ -782,6 +807,8 @@ def main(argv=None):
 def _run(command, options):
     p = parser()
     args = p.parse_args(command)
+    if args.cmd in ("get", "login") and args.wait is not None and args.wait < 0:
+        p.error(tr("--wait expects zero or more seconds.", "--wait 秒数不能为负数。"))
     if args.cmd == "setup" and args.component == "skill":
         if args.agents and args.all_agents:
             p.error(tr("Use --all without assistant names.", "使用 --all 时无需指定助手名。"))
@@ -813,6 +840,8 @@ def _run(command, options):
                 render(args.cmd, data)
         else:
             render(args.cmd, data)
+        if args.cmd == "login" and data.get("next_action"):
+            return 6
         if args.cmd in ("status", "login") and data.get("session") not in ("signed_in", "disconnected"):
             return 6
         if data.get("ok") is False:
@@ -822,7 +851,10 @@ def _run(command, options):
         return 0
     except (OSError, ValueError, RuntimeError) as exc:
         print(
-            json.dumps({"error": str(exc)}, ensure_ascii=False)
+            json.dumps(
+                {"error": str(exc), **(exc.details if isinstance(exc, ActionRequired) else {})},
+                ensure_ascii=False,
+            )
             if args.json
             else tr(f"Error · {exc}", f"未完成 · {exc}"),
             file=sys.stderr,

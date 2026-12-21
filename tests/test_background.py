@@ -244,7 +244,8 @@ class BackgroundTests(TestCase):
             ({"done": True, "bytes": 30}, "附件内容不完整"),
         ):
             with self.subTest(response=response), self.assertRaisesRegex(ValueError, error):
-                self.request.side_effect = [status, response]
+                attempts = 2 if response.get("error") == "TAB_TIMEOUT" else 1
+                self.request.side_effect = [status] + [response] * attempts
                 web._run("get", _FILE, self.base, reader=reader, index=2, game=45, target=target)
         self.request.side_effect = [status, {"done": True, "bytes": 30}]
         target.write_bytes(b"partial")
