@@ -14,6 +14,13 @@ The [MIT license](LICENSE) covers BGG CLI and its documentation. Downloaded rule
 - Help, results and diagnostic messages now default to English. Run `bgg language zh` to keep using Chinese. The `--lang` file filter, JSON keys, status values, exit codes and existing archive paths are unchanged.
 - Update both guides and the bundled Codex Skill with bilingual examples.
 
+## 1.4.2
+
+### Changed
+
+- Publish releases from a version tag using npm trusted publishing in GitHub Actions.
+- Check the package integrity and bilingual README, then verify a clean, signed-out installation on macOS.
+
 ## 1.4.1
 
 ### Fixed
