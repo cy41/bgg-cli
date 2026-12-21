@@ -61,16 +61,22 @@ class NpmTests(TestCase):
 
         package = f"{_NAME}@{version}"
         banner = "docs/images/banner.svg"
-        docs = {banner, "README.md", "README.zh-CN.md", "LICENSE", "CHANGELOG.md"}
+        docs = {banner, "docs/images/badges.svg", "README.md", "LICENSE", "CHANGELOG.md"}
         readme = read("README.md")
         self.assertTrue(readme.startswith("![BGG CLI"))
         self.assertEqual(readme.count(f"https://cdn.jsdelivr.net/npm/{package}/{banner}"), 1)
-        for badge in ("npm", "macOS", "Chrome 116+", "License MIT"):
-            self.assertIn(f"![{badge}](https://img.shields.io/", readme)
+        # npm 可能把另一个 README.* 作为包首页。包内只允许根目录的英文入口。
+        roots = [p for p in tar.getnames() if re.match(r"^package/readme(?:\.|$)", p, re.I)]
+        self.assertEqual(roots, ["package/README.md"])
+        self.assertIn("BoardGameGeek in your terminal", readme.splitlines()[0])
+        self.assertIn(f"https://cdn.jsdelivr.net/npm/{package}/docs/images/badges.svg", readme)
+        self.assertNotIn("img.shields.io", readme)
+        for badge in (f"npm v{version}", "macOS", "Chrome 116+", "MIT"):
+            self.assertIn(badge, read("docs/images/badges.svg"))
         self.assertLess(readme.index("## Quick start"), readme.index("# 简体中文"))
         self.assertIn("[简体中文](#简体中文)", readme)
         self.assertIn("[English](#quick-start)", readme)
-        self.assertIn("## 快速开始", read("README.zh-CN.md"))
+        self.assertIn("## 快速开始", readme)
         self.assertEqual(readme.count("npm install -g " + _NAME), 2)
         self.assertEqual(read("LICENSE"), (_ROOT / "LICENSE").read_text())
         self.assertTrue(read("LICENSE").startswith("MIT License"))
@@ -83,7 +89,7 @@ class NpmTests(TestCase):
             docs.update((image, reference))
             self.assertIn(f"](https://cdn.jsdelivr.net/npm/{package}/{image})", readme)
             self.assertIn(f"](https://unpkg.com/{package}/{reference})", readme)
-        self.assertEqual(set(bundle.PUBLIC_DOCS), docs)
+        self.assertEqual(set(bundle.PUBLIC_DOCS), docs | {"README.zh-CN.md"})
         for name in docs:
             if name.endswith(".md"):
                 for link in re.findall(r"\]\(([^)]+)\)", read(name)):

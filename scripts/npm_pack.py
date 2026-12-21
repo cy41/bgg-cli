@@ -21,6 +21,8 @@ def online_links(text, name, versioned_package, files):
             return match[0]
         relative, sep, anchor = link.partition("#")
         path = Path(os.path.normpath(name.parent / relative))
+        if path == Path("README.zh-CN.md"):
+            path, sep, anchor = Path("README.md"), "#", anchor or "简体中文"
         if path not in files:
             raise SystemExit(f"{name} 引用了包外文件 {relative}")
         host = "cdn.jsdelivr.net/npm" if path.suffix == ".svg" else "unpkg.com"
@@ -52,12 +54,16 @@ def main():
     files.update(bundle.sources(bundle.PUBLIC_DOCS))
     # 测试、构建命令只在源码工作区运行。
     data.pop("scripts", None)
+    # npm 会选中最后匹配的 README.*。中文已合入主页，包内只留一个入口。
+    data["files"].remove("README.zh-CN.md")
     package = f"{data['name']}@{data['version']}"
     out = ROOT / "output/release"
     out.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory() as tmp:
         stage = Path(tmp)
         for name, source in files.items():
+            if name == Path("README.zh-CN.md"):
+                continue
             path = stage / name
             path.parent.mkdir(parents=True, exist_ok=True)
             if name.suffix == ".md" and str(name) in bundle.PUBLIC_DOCS:

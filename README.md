@@ -1,9 +1,6 @@
 ![BGG CLI — BoardGameGeek in your terminal](docs/images/banner.svg)
 
-[![npm](https://img.shields.io/npm/v/%40cy41%2Fbgg-cli?logo=npm&logoColor=white&color=cb3837)](https://www.npmjs.com/package/@cy41/bgg-cli)
-![macOS](https://img.shields.io/badge/macOS-242938?logo=apple&logoColor=white)
-![Chrome 116+](https://img.shields.io/badge/Chrome-116%2B-3975d4?logo=googlechrome&logoColor=white)
-[![License MIT](https://img.shields.io/badge/license-MIT-25956d)](LICENSE)
+[![npm v1.4.1 · macOS · Chrome 116+ · MIT](docs/images/badges.svg)](https://www.npmjs.com/package/@cy41/bgg-cli)
 
 **English** · [简体中文](README.zh-CN.md) · [Commands](docs/reference.en.md) · [Changelog](CHANGELOG.md)
 

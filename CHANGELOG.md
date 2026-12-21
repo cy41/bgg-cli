@@ -2,6 +2,13 @@
 
 The [MIT license](LICENSE) covers BGG CLI and its documentation. Downloaded rulebooks, images, and community contributions remain subject to their owners’ terms.
 
+## 1.4.1
+
+### Fixed
+
+- Show the English guide first on npm. The Chinese guide follows on the same page.
+- Bundle the version, macOS, Chrome, and MIT badges with the package so they render without a separate badge service.
+
 ## 1.4.0
 
 First npm release for macOS. Install with `npm install -g @cy41/bgg-cli`.

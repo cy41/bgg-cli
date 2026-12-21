@@ -16,6 +16,7 @@ PUBLIC_DOCS = (
     "docs/reference.en.md",
     "docs/reference.zh-CN.md",
     "docs/images/banner.svg",
+    "docs/images/badges.svg",
     "docs/images/auth.en.svg",
     "docs/images/auth.zh-CN.svg",
 )
