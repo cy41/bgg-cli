@@ -1,4 +1,4 @@
-"""在临时目录构建 npm 发布包，避免公开私有仓库元数据和机器上的测试记录。"""
+"""在临时目录按清单构建 npm 发布包，排除本机资料库和测试记录。"""
 
 import json
 import os
@@ -14,7 +14,7 @@ ROOT = bundle.ROOT
 
 
 def online_links(text, name, versioned_package, files):
-    # npm 首页没有可访问的 Git 仓库，所有站内文档和图片都指向本次发布版本。
+    # npm 首页的文档和图片指向同一发布版本，避免主分支更新后内容错位。
     def replace(match):
         link = match[1]
         if link.startswith(("https://", "#")):

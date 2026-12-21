@@ -15,4 +15,6 @@ git push origin "refs/tags/$tag"
 
 发布低于 npm 当前 `latest` 或主分支已有稳定版标签的维护版本时，工作流自动选择 `maintenance-主版本-次版本`（例如 `maintenance-1-4`），并分别验证指定版本安装和默认安装。
 
-GitHub 仓库保持私有。为匹配发布身份，CI 构建的公开包在 `repository.url` 中注明仓库地址。私有仓库不生成来源证明。发布后检查 `latest`、包指纹、双语 README 和未登录安装。如果只有最后的安装检查失败，原工作流可直接重跑失败任务。验证代码更新后，在产物保留的 1 天内运行 `gh workflow run publish.yml -f verify_run=原发布任务数字编号`，会下载原包校验并匿名安装，不会触发发布。部分维护版的 npm 包级 README 字段为空，验证会检查版本记录和实际安装的 README。已发布的版本不能覆盖。
+CI 构建的 npm 包在 `repository.url` 中注明公开仓库地址，以匹配发布身份。当前发布命令显式关闭了来源证明。
+
+发布后检查 `latest`、包指纹、双语 README 和未登录安装。如果只有最后的安装检查失败，原工作流可直接重跑失败任务。验证代码更新后，在产物保留的 1 天内运行 `gh workflow run publish.yml -f verify_run=原发布任务数字编号`，会下载原包校验并匿名安装，不会触发发布。部分维护版的 npm 包级 README 字段为空，验证会检查版本记录和实际安装的 README。已发布的版本不能覆盖。
