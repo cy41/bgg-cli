@@ -2,6 +2,13 @@
 
 The [MIT license](LICENSE) covers BGG CLI and its documentation. Downloaded rulebooks, images, and community contributions remain subject to their owners’ terms.
 
+## 1.4.2
+
+### Changed
+
+- Publish releases from a version tag using npm trusted publishing in GitHub Actions.
+- Check the package integrity and bilingual README, then verify a clean, signed-out installation on macOS.
+
 ## 1.4.1
 
 ### Fixed

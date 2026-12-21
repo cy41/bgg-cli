@@ -21,6 +21,7 @@ jobs:
     outputs:
       version: ${{ steps.pack.outputs.version }}
       integrity: ${{ steps.pack.outputs.integrity }}
+      channel: ${{ steps.pack.outputs.channel }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -40,7 +41,9 @@ jobs:
             [[ "$GITHUB_REF" == "refs/tags/v$version" ]] || { echo "::error::Tag must be v$version"; exit 1; }
           fi
       - name: Run offline tests on macOS
-        run: npm test
+        run: |
+          node --test .github/scripts/channel.test.mjs
+          npm test
       - name: Build and verify the public tarball
         id: pack
         run: |
@@ -81,11 +84,12 @@ jobs:
         env:
           VERSION: ${{ needs.build.outputs.version }}
           INTEGRITY: ${{ needs.build.outputs.integrity }}
+          CHANNEL: ${{ needs.build.outputs.channel }}
         run: |
           set -euo pipefail
           file="cy41-bgg-cli-$VERSION.tgz"
           [[ "sha512-$(openssl dgst -sha512 -binary "$file" | openssl base64 -A)" == "$INTEGRITY" ]]
-          npm publish "./$file" --ignore-scripts --access public --tag latest --no-provenance --registry=https://registry.npmjs.org/
+          npm publish "./$file" --ignore-scripts --access public --tag "$CHANNEL" --no-provenance --registry=https://registry.npmjs.org/
 
   verify:
     needs: [build, publish]
@@ -93,7 +97,7 @@ jobs:
       !cancelled() && needs.build.result == 'success' &&
       (needs.publish.result == 'success' || github.event_name == 'workflow_dispatch')
     runs-on: macos-15
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -106,4 +110,5 @@ jobs:
         env:
           VERSION: ${{ needs.build.outputs.version }}
           INTEGRITY: ${{ needs.build.outputs.integrity }}
+          CHANNEL: ${{ needs.build.outputs.channel }}
         run: node .github/scripts/npm-release.mjs verify

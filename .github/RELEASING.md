@@ -13,4 +13,6 @@ git push origin "refs/tags/$tag"
 
 工作流检查标签指向的提交是否已存在于 `main`，在 macOS 上测试并构建公开包。发布任务只接收校验过的压缩包，通过 [npm 可信发布](https://docs.npmjs.com/trusted-publishers/) 获取短期身份，无需配置 `NPM_TOKEN`。可信发布方固定为 `cy41/bgg-cli` 和 `publish.yml`，更名时需先更新 npm 设置。
 
+发布低于 npm 当前 `latest` 或主分支已有稳定版标签的维护版本时，工作流自动选择 `maintenance-主版本-次版本`（例如 `maintenance-1-4`），并分别验证指定版本安装和默认安装。
+
 GitHub 仓库保持私有。为匹配发布身份，CI 构建的公开包在 `repository.url` 中注明仓库地址。私有仓库不生成来源证明。发布后检查 `latest`、包指纹、双语 README 和未登录安装。如果只有最后的安装检查失败，在 Actions 中重跑失败任务即可。已发布的版本不能覆盖。

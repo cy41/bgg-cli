@@ -1,5 +1,6 @@
 // 发布前检查候选包，发布后用独立 HOME 从公共仓库安装。手动演练只读取已有 latest。
 import assert from 'node:assert/strict';
+import {releaseChannel} from './channel.mjs';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {appendFileSync, mkdtempSync, readFileSync, readdirSync, rmSync} from 'node:fs';
@@ -17,7 +18,13 @@ function verifyReadme(text) {
   assert.ok(text.includes('npm install -g ' + name));
 }
 
-function check() {
+async function packument() {
+  const response = await fetch(registry + '@cy41%2fbgg-cli', {signal: AbortSignal.timeout(12000)});
+  assert.equal(response.status, 200);
+  return response.json();
+}
+
+async function check() {
   const dir = 'output/release';
   const version = JSON.parse(readFileSync('package.json')).version;
   const filename = 'cy41-bgg-cli-' + version + '.tgz';
@@ -35,35 +42,48 @@ function check() {
   verifyReadme(extract('README.md'));
   const digest = 'sha512-' + createHash('sha512').update(readFileSync(file)).digest('base64');
   appendFileSync(process.env.GITHUB_OUTPUT, 'version=' + version + '\nintegrity=' + digest + '\n');
+  if (event === 'push') {
+    const data = await packument();
+    const latest = data['dist-tags'].latest;
+    // npm 会异步处理上传，较新标签可能已发出但尚未出现在 registry。
+    const tags = execFileSync('git', ['tag', '--merged', 'origin/main', '--list', 'v*'], {encoding: 'utf8'});
+    const channel = releaseChannel(version, latest, tags.trim().split('\n'));
+    appendFileSync(process.env.GITHUB_OUTPUT, 'channel=' + channel + '\n');
+    console.log('Current latest:', latest, 'target tag:', channel);
+  }
   console.log(name, version, digest);
 }
 
 async function verify() {
   const live = event === 'push';
   assert.ok(live || event === 'workflow_dispatch');
-  for (let i = 0; i < 12; i++) {
+  const deadline = Date.now() + 8 * 60_000;
+  for (;;) {
     try {
-      const response = await fetch(registry + '@cy41%2fbgg-cli', {signal: AbortSignal.timeout(12000)});
-      assert.equal(response.status, 200);
-      const data = await response.json();
+      const data = await packument();
       const latest = data['dist-tags'].latest;
       if (live) {
-        assert.equal(latest, version);
-        assert.equal(data.versions[latest].dist.integrity, integrity);
+        const channel = process.env.CHANNEL;
+        assert.equal(data['dist-tags'][channel], version);
+        assert.equal(data.versions[version].dist.integrity, integrity);
+        if (channel !== 'latest') {
+          assert.notEqual(latest, version, 'Maintenance release must not replace latest');
+          install(version, name + '@' + version);
+        }
       }
       assert.equal(data.readmeFilename, 'README.md');
       verifyReadme(data.readme);
       install(latest);
       return;
     } catch (error) {
-      if (i === 11) throw error;
+      if (Date.now() >= deadline) throw error;
       console.warn(error.message);
       await sleep(10000);
     }
   }
 }
 
-function install(latest) {
+function install(expected, spec = name) {
   const home = mkdtempSync(join(tmpdir(), 'bgg-install-'));
   try {
     const env = {
@@ -73,16 +93,17 @@ function install(latest) {
       npm_config_userconfig: join(home, 'empty-user'), npm_config_globalconfig: join(home, 'empty-global'),
     };
     const run = (cmd, ...args) => execFileSync(cmd, args, {cwd: home, env, encoding: 'utf8', timeout: 60000});
-    run('npm', 'install', '-g', name, '--ignore-scripts', '--no-audit', '--no-fund');
+    run('npm', 'install', '-g', spec, '--ignore-scripts', '--no-audit', '--no-fund');
     const cli = join(home, 'bin/bgg');
-    assert.equal(run(cli, '--version').trim(), 'bgg ' + latest);
+    verifyReadme(readFileSync(join(home, 'lib/node_modules', name, 'README.md'), 'utf8'));
+    assert.equal(run(cli, '--version').trim(), 'bgg ' + expected);
     assert.deepEqual(JSON.parse(run(cli, 'list', '182874', '--json')), {items: []});
-    console.log('Anonymous install verified:', name, latest);
+    console.log('Anonymous install verified:', spec, expected);
   } finally {
     rmSync(home, {recursive: true, force: true});
   }
 }
 
-if (process.argv[2] === 'check') check();
+if (process.argv[2] === 'check') await check();
 else if (process.argv[2] === 'verify') await verify();
 else throw new Error('Use check or verify');
